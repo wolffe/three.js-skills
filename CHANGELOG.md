@@ -6,6 +6,18 @@ All notable changes to this catalog are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `greenhouse`: a geometry skill for pressurised agricultural domes and tiered
+  hydroponic grow rows. Two registered models (`greenhouse-dome`, `grow-row`), a
+  concentric-bay `layoutRows` helper, a whole-scene `createGreenhouse` helper, and a
+  `greenhouseMaterials` wrapper for transmission glazing and double-sided leaves. The
+  dome includes the ribbed envelope, tension ring, airlock, catwalk, drained floor and
+  nutrient core; the row includes trays, substrate, crops, LED bars, drip manifold and
+  tank. Distribution pipework is deliberately left to the `pipes` kit through the feed
+  points the layout returns. Includes `references/space-greenhouse-systems.md` on the
+  precedents and measurements.
+
 ## [0.0.5] - 2026-10-31
 
 ### Added

@@ -9,7 +9,7 @@
 
 [![Version](https://img.shields.io/badge/version-0.0.5-blue.svg)](version.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Skills](https://img.shields.io/badge/skills-28-orange.svg)](skills/)
+[![Skills](https://img.shields.io/badge/skills-29-orange.svg)](skills/)
 [![Three.js](https://img.shields.io/badge/three.js-0.187.0-black.svg)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-TSL-blueviolet.svg)](https://threejs.org/docs/#api/en/renderers/webgpu/WebGPURenderer)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-black.svg)](https://code.claude.com/docs)
@@ -49,7 +49,7 @@ The CLI asks which skills and which agents to install to; add `--all --yes` to t
 skill for every agent it finds in the project, or `--global` to install for every project.
 Listing: [skills.sh/wolffe/three.js-skills](https://skills.sh/wolffe/three.js-skills).
 
-**Claude Code, as a plugin** (all 28 skills, invoked as `/threejs-skills:<name>`):
+**Claude Code, as a plugin** (all 29 skills, invoked as `/threejs-skills:<name>`):
 
 ```
 /plugin marketplace add wolffe/three.js-skills
@@ -86,7 +86,7 @@ Projects built with these skills, in the browser, on Three.js and WebGPU:
 | [Hard Road](https://hardroad.xyz/) | a free post-apocalyptic driving simulator: 226 km of tarmac, gravel and dirt across a cold, deserted Alaskan island, with rain, snow, a day-night cycle and a trailer to hitch | `jolt-driving`, `photo-sky`, `snow-weather`, `card-grass`, `far-shade`, `ocean-water`, `procedural-geometry` |
 | [Vault 80](https://vault80.com/3d/) | a catalog of fifteen Three.js and WebGPU games, simulations and experiments in vanilla JavaScript with no build step: a quiet tide, billboard grass, a dead city, an O'Neill cylinder, a pixel material builder and more | `tsl-materials` and its children, `water`, `card-grass`, `megacity`, `engineered-environments`, `character-kit` |
 
-## Skills (28)
+## Skills (29)
 
 ### Orchestration
 
@@ -113,6 +113,7 @@ Projects built with these skills, in the browser, on Three.js and WebGPU:
 | --- | --- | --- |
 | `procedural-geometry` | the vocabulary of built geometry: sweeps, lofts, revolves, panels, fillets; trains, tracks, stations, stairs, parapets, houses, containers, buildings, pipes, cables, bridges; quality, polygon budget, LOD | `references/modelling-vocabulary.md`, `references/objects.md` (read on demand) |
 | `pipes` | pipework, ducts and conduits as an engineered service | `scripts/pipe-rack.js`, a parametric pipe-rack model, and `scripts/procedural-models.js`, the library it registers with |
+| `greenhouse` | pressurised agricultural domes and tiered hydroponic grow rows: ribbed glazing envelope, airlock, catwalk, nutrient core, crops, LED bars and bay layout; distribution pipework is delegated to `pipes` | `scripts/greenhouse.js`, plus the `pipes` kernel `scripts/procedural-models.js`; `references/space-greenhouse-systems.md` |
 | `signage` | signs, markings, labels and decals: when a texture, when geometry | |
 
 ### Environments
@@ -268,10 +269,10 @@ something the next needs. `SKILLS_GUIDE.md` has the decision trees.
 ## Project Structure
 
 ```
-skills/                      28 skills in 8 category folders; the source of truth
+skills/                      29 skills in 8 category folders; the source of truth
   ├── orchestration/         threejs-director, the router
   ├── materials/             tsl-materials and its seven children
-  ├── geometry/              procedural-geometry, pipes, signage
+  ├── geometry/              procedural-geometry, pipes, greenhouse, signage
   ├── environments/          engineered-environments, station-maglev, megacity
   ├── lighting/              lighting, indirect-lighting
   ├── character/             character-kit and its four children
@@ -333,12 +334,16 @@ adjectives, say what was run.
   beside it: a geometry kernel, construction parts and a model registry, with three levels
   of detail drawn as instanced fields by distance. The library depends only on
   `three/webgpu` and `three/tsl`; copy both files together.
+- `scripts/greenhouse.js` uses the same `procedural-models.js` kernel from `pipes`; copy
+  both files together. Its distribution pipework is left to the `pipes` kit rather than
+  duplicated.
 
 ### How much has been run
 
 - Materials, geometry and environments: the measurements and rules of thumb are the part
   worth keeping; the code examples are short and written against 0.187.0 but have not all
-  been run.
+  been run. `greenhouse` was built and validated at all three LODs, and its default dome
+  and row layout were rendered in a WebGPU viewer.
 - Character: the source files are the modules of a running engine with its engine-specific
   parts cut out, not sketches; the measurements in them (speeds, heights, rates) have been
   played with for weeks. They have been syntax-checked under Node after the cut; they have

@@ -29,6 +29,7 @@
     "./skills/environments/engineered-environments",
     "./skills/environments/megacity",
     "./skills/environments/station-maglev",
+    "./skills/geometry/greenhouse",
     "./skills/geometry/pipes",
     "./skills/geometry/procedural-geometry",
     "./skills/geometry/signage",

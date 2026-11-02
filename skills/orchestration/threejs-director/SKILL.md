@@ -30,6 +30,7 @@ first. A parent skill is loaded before its children.
 | rooms behind windows, lit windows at night, facades seen from outside | `interior-mapping` | `glass` for the pane itself |
 | any built geometry: trains, tracks, buildings, bridges, stairs, containers, LOD, polygon budget | `procedural-geometry` | |
 | pipes, ducts, conduits, cable trays, plant rooms | `pipes` | `metal`, `paint` |
+| a greenhouse, biodome, hydroponic farm, grow rows, crops under lamps | `greenhouse` | `pipes` for the mains, `glass` for the envelope, `lighting` for the lamps |
 | signs, markings, labels, decals, road paint, platform edges | `signage` | |
 | a station, platform, guideway, maglev, rail infrastructure | `station-maglev` | `procedural-geometry`, `engineered-environments` |
 | a dense city, towers, podiums, districts, elevated streets | `megacity` | `procedural-geometry`, `engineered-environments`, `interior-mapping` |
@@ -60,8 +61,8 @@ stand on, and the measurements of one stage fix the scale of the next.
    terrain is large, then `lighting` for the sun, the fixtures and the local lights, and
    `indirect-lighting` where the sun does not reach. Everything after this is lit by them.
 3. **Geometry.** `procedural-geometry` and its specialists (`station-maglev`,
-   `megacity`, `pipes`). Build the big masses before the details; decide LOD and
-   instancing now, not after.
+   `megacity`, `pipes`, `greenhouse`). Build the big masses before the details; decide
+   LOD and instancing now, not after.
 4. **Materials.** `tsl-materials` and its children on the geometry just built.
    `material-composition` when one object has several surfaces. `signage` last, on top.
 5. **Facades and cover.** `interior-mapping` on building windows, `card-grass` on open
@@ -111,3 +112,5 @@ output.
   → `pipes` → `metal` + `paint` + `rust` → `signage` → `character-kit`
 - **One weathered vehicle**: `material-composition` → `paint` → `metal` → `rust` →
   `glass`
+- **A lunar greenhouse**: `engineered-environments` → `greenhouse` → `pipes` (feed
+  mains) → `glass` + `metal` + `paint` → `lighting` → `character-kit`

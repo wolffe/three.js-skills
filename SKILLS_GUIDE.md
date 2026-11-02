@@ -1,6 +1,6 @@
 # Skills guide
 
-How the 28 skills in `skills/` relate, which one to load for a given request, and how
+How the 29 skills in `skills/` relate, which one to load for a given request, and how
 they combine. The catalog README has the full table with one line per skill; this file
 is for choosing.
 
@@ -20,6 +20,7 @@ threejs-director                 routes any request to the skills below
 │   └── interior-mapping         ships scripts/windowMaterial.tsl.js
 ├── procedural-geometry          parent for every built thing; references/ holds the vocabulary and object catalogue
 │   ├── pipes                    ships scripts/pipe-rack.js, procedural-models.js
+│   ├── greenhouse               ships scripts/greenhouse.js, references/; reuses pipes' kernel
 │   └── signage
 ├── engineered-environments      parent for every large place
 │   ├── station-maglev
@@ -81,6 +82,7 @@ What is being built?
 ├── a station, platform, guideway, rail                  → station-maglev
 ├── a city block, towers, podiums, districts             → megacity
 ├── pipes, ducts, conduits, cable trays                  → pipes
+├── a pressurised greenhouse, biodome, hydroponic farm   → greenhouse, then pipes for the mains
 ├── signs, markings, labels, decals                      → signage
 └── anything else built (train, bridge, house, stairs)   → procedural-geometry
 Is it part of a larger working place?
@@ -138,6 +140,7 @@ Pairs that are always loaded together:
 | `ocean-water` | `water` |
 | `station-maglev` or `megacity` | `procedural-geometry`, `engineered-environments` |
 | `pipes` | `metal`, `paint` |
+| `greenhouse` | `pipes` for the feed mains, `glass` for the envelope, `lighting` for the lamps |
 | `interior-mapping` on a near facade | `glass` |
 | `snow-weather` | `photo-sky` |
 | `indirect-lighting` | `lighting` |
@@ -154,9 +157,10 @@ Pairs that need a decision before both are loaded:
 
 ## Shipped source files
 
-Twelve skills ship source files in a `scripts/` folder beside the instructions. They import only
-`three/webgpu`, `three/tsl` and, for the two physics kits, `jolt-physics`. Copy the file
-into the project; do not import it from the skill folder. Each file's first comment says
+Thirteen skills ship source files in a `scripts/` folder beside the instructions. They import
+only `three/webgpu`, `three/tsl`, files in their own `scripts/` folder and, for the two
+physics kits, `jolt-physics`. Copy the file into the project; do not import it from the
+skill folder. Each file's first comment says
 what it exports and what the caller must supply (a height function, a surface type, a
 layer whitelist).
 
