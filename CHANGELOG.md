@@ -8,6 +8,18 @@ All notable changes to this catalog are recorded here. The format follows
 
 ### Added
 
+- `ngin`, in a new `engine` category: a complete code-first Three.js 0.187 WebGPU game
+  engine shipped as source (the former NGIN sandbox engine from vault80.com). Engine
+  loop, Jolt 1.1.0 CharacterVirtual player with swimming, first and third person cameras,
+  R6 figure, cars, bus, truck and towing Kenworth, boats and buoyancy volumes, look-at
+  interaction with carry and inventory, 16-texel procedural block textures and a material
+  library, environment presets with SunLight cascades, day and night, rain, snow,
+  particles, SSAO, GLB placement with colliders. Examples: a starter, the full sandbox
+  and an infinite chunk-streamed voxel world (worker meshing with baked
+  AO, colliders on an inner ring, `removeStatic` for unloading). The module handbook is
+  in `references/`. Added `physics.removeStatic(id)` and a camera-wrapping cloud field to
+  the engine for unbounded worlds.
+
 - `greenhouse`: a geometry skill for pressurised agricultural domes and tiered
   hydroponic grow rows. Two registered models (`greenhouse-dome`, `grow-row`), a
   concentric-bay `layoutRows` helper, a whole-scene `createGreenhouse` helper, and a

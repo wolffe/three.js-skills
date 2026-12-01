@@ -9,7 +9,7 @@
 
 [![Version](https://img.shields.io/badge/version-0.0.5-blue.svg)](version.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Skills](https://img.shields.io/badge/skills-29-orange.svg)](skills/)
+[![Skills](https://img.shields.io/badge/skills-30-orange.svg)](skills/)
 [![Three.js](https://img.shields.io/badge/three.js-0.187.0-black.svg)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-TSL-blueviolet.svg)](https://threejs.org/docs/#api/en/renderers/webgpu/WebGPURenderer)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-black.svg)](https://code.claude.com/docs)
@@ -86,7 +86,7 @@ Projects built with these skills, in the browser, on Three.js and WebGPU:
 | [Hard Road](https://hardroad.xyz/) | a free post-apocalyptic driving simulator: 226 km of tarmac, gravel and dirt across a cold, deserted Alaskan island, with rain, snow, a day-night cycle and a trailer to hitch | `jolt-driving`, `photo-sky`, `snow-weather`, `card-grass`, `far-shade`, `ocean-water`, `procedural-geometry` |
 | [Vault 80](https://vault80.com/3d/) | a catalog of fifteen Three.js and WebGPU games, simulations and experiments in vanilla JavaScript with no build step: a quiet tide, billboard grass, a dead city, an O'Neill cylinder, a pixel material builder and more | `tsl-materials` and its children, `water`, `card-grass`, `megacity`, `engineered-environments`, `character-kit` |
 
-## Skills (29)
+## Skills (30)
 
 ### Orchestration
 
@@ -185,6 +185,16 @@ the `water` skill under Materials; this kit is the implementation.
 | --- | --- | --- |
 | `jolt-driving` | a drivable wheeled vehicle on Jolt: world setup and layers, body helpers, heightfield chunks on a 3x3 ring, a tuned VehicleConstraint (suspension, anti-roll, friction curves per surface, speed-sensitive steering, handbrake, water buoyancy, air gravity, flip/reset) and towing (swing-twist hitch, trailer springs, overrun brake, save/restore) | `scripts/jolt-world.js`, `scripts/jolt-vehicle.js`, `scripts/jolt-towing.js` |
 
+### Engine
+
+A whole game engine as source, for when the request is a playable game rather than a
+scene: the model builds the level and the rules on top of modules that already walk,
+drive, float and carry.
+
+| Skill | Use for | Ships |
+| --- | --- | --- |
+| `ngin` | Roblox and Minecraft-style browser games with no bundler: WebGPU loop, Jolt 1.1.0 CharacterVirtual player (walk, run, crouch, jump, swim), first and third person cameras, R6 figure, cars, a bus, a truck and a towing Kenworth, boats and buoyancy volumes, look-at interaction with carry and inventory, 16-texel procedural block textures and a material library, environment presets with cascaded sun shadows, day and night, rain, snow, particles, SSAO, GLB placement with colliders; plus an infinite chunk-streamed voxel world (worker-meshed chunks with baked AO, colliders on an inner ring) | `scripts/` (the engine: engine, input, physics, camera, player, vehicle, graphics, assets, world), `scripts/examples/` (starter, sandbox, voxel-world), `references/page.html` and the module handbook in `references/` |
+
 ## Usage Patterns
 
 ### Routed requests
@@ -269,7 +279,7 @@ something the next needs. `SKILLS_GUIDE.md` has the decision trees.
 ## Project Structure
 
 ```
-skills/                      29 skills in 8 category folders; the source of truth
+skills/                      30 skills in 9 category folders; the source of truth
   ├── orchestration/         threejs-director, the router
   ├── materials/             tsl-materials and its seven children
   ├── geometry/              procedural-geometry, pipes, greenhouse, signage
@@ -277,7 +287,8 @@ skills/                      29 skills in 8 category folders; the source of trut
   ├── lighting/              lighting, indirect-lighting
   ├── character/             character-kit and its four children
   ├── outdoor/               photo-sky, snow-weather, card-grass, ocean-water, far-shade
-  └── physics/               jolt-driving
+  ├── physics/               jolt-driving
+  └── engine/                ngin, a whole game engine with examples
   (a skill folder holds SKILL.md, scripts/ for shipped source, references/ for long material)
 .claude-plugin/              Claude Code plugin manifest and self-hosted marketplace
 .claude/settings.json        hook: re-sync mirrors after every edit in Claude Code
@@ -337,6 +348,11 @@ adjectives, say what was run.
 - `scripts/greenhouse.js` uses the same `procedural-models.js` kernel from `pipes`; copy
   both files together. Its distribution pipework is left to the `pipes` kit rather than
   duplicated.
+- `ngin` ships its engine as one `scripts/` tree whose modules import each other by
+  relative path; copy the tree whole. It depends on `three/webgpu`, `three/tsl`,
+  `three/addons/` (SunLight, ClusteredLighting, SSAO, GLTFLoader) and `jolt-physics`
+  1.1.0 wasm-compat, all through the page's import map. Its sandbox example loads two
+  GLB files that are not shipped.
 
 ### How much has been run
 
@@ -353,6 +369,10 @@ adjectives, say what was run.
   also run (Node smoke test against the wasm-compat build; headless WebGPU render).
   `card-grass` and `ocean-water` were run on the CPU side only; `snow-weather`'s compute
   pass has not been rendered. The first use in a project should be a headless render.
+- Engine: `ngin` is the running source of a sandbox played for a year and of the infinite
+  block world at vault80.com, headless-rendered on WebGPU on 30 November 2026 (boot,
+  walking, swimming, shadows, 60 fps with 253 chunks). The examples were syntax-checked
+  after their import paths were rewritten for the skill folder.
 
 ### Conventions
 

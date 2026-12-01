@@ -48,6 +48,7 @@ first. A parent skill is loaded before its children.
 | open sea, coast, big water that follows the camera, planar mirror, ice | `ocean-water` | `water` first for the principles |
 | hills and trees shading terrain in the distance, cheap AO, far shadows | `far-shade` | |
 | a car, truck, trailer, driving, wheels, suspension, towing | `jolt-driving` | `snow-weather` for spray, `card-grass` for the verge |
+| a whole playable game or sandbox: walk, drive, boats, carry things, props with colliders, a Roblox or Minecraft look, an infinite block or voxel map, no bundler | `ngin` | the material and geometry skills for how things look; not `character-kit` or `jolt-driving` |
 
 ## Order of work
 
@@ -86,6 +87,9 @@ to. Do not pull in the whole order for a material swatch.
   wasm-compat); use one build and check both against it in the first run.
 - `megacity` and `station-maglev` both produce infrastructure. `engineered-environments`
   decides the hierarchy before either is loaded.
+- `ngin` is a complete engine with its own player, vehicles, boats and Jolt world. When
+  it is chosen, `character-kit` and `jolt-driving` are not; the look skills still apply
+  to what is built inside it.
 - `glass` and `interior-mapping` both touch building windows. The pane is `glass`; what
   is seen through it is `interior-mapping`. On a distant facade, `interior-mapping`
   alone is enough.
@@ -114,3 +118,5 @@ output.
   `glass`
 - **A lunar greenhouse**: `engineered-environments` → `greenhouse` → `pipes` (feed
   mains) → `glass` + `metal` + `paint` → `lighting` → `character-kit`
+- **An infinite block world you walk and swim in**: `ngin` (its voxel-world example) →
+  `tsl-materials` only if a block needs more than the 16-texel atlas

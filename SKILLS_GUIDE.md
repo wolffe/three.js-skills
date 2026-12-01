@@ -1,12 +1,12 @@
 # Skills guide
 
-How the 29 skills in `skills/` relate, which one to load for a given request, and how
+How the 30 skills in `skills/` relate, which one to load for a given request, and how
 they combine. The catalog README has the full table with one line per skill; this file
 is for choosing.
 
 ## Shape of the catalog
 
-Three parents, each with children, plus standalone kits:
+Three parents, each with children, standalone kits, and one whole engine:
 
 ```
 threejs-director                 routes any request to the skills below
@@ -32,18 +32,26 @@ threejs-director                 routes any request to the skills below
 │   ├── character-camera         ships scripts/character-camera.js
 │   ├── character-model          ships scripts/character-model.js
 │   └── character-input          ships scripts/character-input.js
-└── outdoor kits                 standalone, each ships its source
-    ├── photo-sky                scripts/photo-sky.tsl.js, convert-sky.html, convert-sky.mjs
-    ├── snow-weather             scripts/blizzard.tsl.js, weather-spells.js
-    ├── card-grass               scripts/card-grass.tsl.js, references/make-atlas.md
-    ├── ocean-water              scripts/ocean.tsl.js, planar-reflection.js
-    ├── far-shade                scripts/far-shade.tsl.js
-    └── jolt-driving             scripts/jolt-world.js, jolt-vehicle.js, jolt-towing.js
+├── outdoor kits                 standalone, each ships its source
+│   ├── photo-sky                scripts/photo-sky.tsl.js, convert-sky.html, convert-sky.mjs
+│   ├── snow-weather             scripts/blizzard.tsl.js, weather-spells.js
+│   ├── card-grass               scripts/card-grass.tsl.js, references/make-atlas.md
+│   ├── ocean-water              scripts/ocean.tsl.js, planar-reflection.js
+│   ├── far-shade                scripts/far-shade.tsl.js
+│   └── jolt-driving             scripts/jolt-world.js, jolt-vehicle.js, jolt-towing.js
+└── ngin                         a whole engine: scripts/ (loop, Jolt player, vehicles, boats, carry, textures, sky, weather, AO), scripts/examples/ (starter, sandbox, voxel-world)
 ```
 
 On disk the skills sit in category folders, `skills/<category>/<name>/`: `orchestration`,
 `materials`, `geometry`, `environments`, `lighting`, `character`, `outdoor` (sky, weather,
-grass, water, terrain shade) and `physics`. The tree above is by parent, which is the order they load in.
+grass, water, terrain shade), `physics` and `engine`. The tree above is by parent, which is the order they load in.
+
+`ngin` stands apart: it is not a piece to combine but a finished engine to build a game
+on. When the request is "a game where I walk, drive, pick things up" or "an infinite
+Minecraft-style map", load `ngin` alone and build inside it; its own modules replace
+`character-kit`, `jolt-driving`'s world and the material library for that project. Mix in
+the material and geometry skills for how things look; do not mix in a second character
+controller or a second Jolt world.
 
 A parent is read before its children. A child can be used alone when the request is
 narrow (one material, one camera), but the parent holds the measurements and the
@@ -93,6 +101,7 @@ Is it part of a larger working place?
 
 ```
 What is the player?
+├── part of a whole game: walking, driving, boats, carry → ngin (the engine; nothing else from this tree)
 ├── on foot, first or third person                       → character-kit (all four children)
 │   ├── only the movement                                → character-walking
 │   ├── only the camera                                  → character-camera
@@ -152,14 +161,15 @@ Pairs that need a decision before both are loaded:
 | Pair | Decide |
 | --- | --- |
 | `character-kit` + `jolt-driving` | one Jolt build and one world; the kits were written against different Jolt releases |
+| `ngin` + `character-kit` or `jolt-driving` | do not: `ngin` has its own player, vehicles and Jolt world; pick the engine or the kits |
 | `water` + `ocean-water` | whether the water needs to reflect the scene |
 | `glass` + `interior-mapping` | whether the window is close enough to need a real pane |
 
 ## Shipped source files
 
-Thirteen skills ship source files in a `scripts/` folder beside the instructions. They import
+Fourteen skills ship source files in a `scripts/` folder beside the instructions. They import
 only `three/webgpu`, `three/tsl`, files in their own `scripts/` folder and, for the two
-physics kits, `jolt-physics`. Copy the file into the project; do not import it from the
+physics kits and the engine, `jolt-physics`; the engine also uses `three/addons/`. Copy the file into the project; do not import it from the
 skill folder. Each file's first comment says
 what it exports and what the caller must supply (a height function, a surface type, a
 layer whitelist).

@@ -26,6 +26,7 @@
     "./skills/character/character-kit",
     "./skills/character/character-model",
     "./skills/character/character-walking",
+    "./skills/engine/ngin",
     "./skills/environments/engineered-environments",
     "./skills/environments/megacity",
     "./skills/environments/station-maglev",
