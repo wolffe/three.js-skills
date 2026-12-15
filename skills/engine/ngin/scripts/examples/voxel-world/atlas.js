@@ -92,7 +92,7 @@ export const createBlockAtlas = () => {
     const c = document.createElement('canvas');
     c.width = ATLAS_PX;
     c.height = ATLAS_ROWS * CELL_PX;
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = false;
     return { canvas: c, ctx };
   };
@@ -108,7 +108,7 @@ export const createBlockAtlas = () => {
   const compose = (image, { rotate = false, cap = null } = {}) => {
     const tile = document.createElement('canvas');
     tile.width = tile.height = T;
-    const c = tile.getContext('2d');
+    const c = tile.getContext('2d', { willReadFrequently: true });
     c.imageSmoothingEnabled = false;
     if (rotate) {
       c.translate(T / 2, T / 2);
@@ -126,8 +126,8 @@ export const createBlockAtlas = () => {
   const derive = (tile, rule, capRule, paint) => {
     const out = document.createElement('canvas');
     out.width = out.height = T;
-    const c = out.getContext('2d');
-    const src = tile.getContext('2d').getImageData(0, 0, T, T).data;
+    const c = out.getContext('2d', { willReadFrequently: true });
+    const src = tile.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, T, T).data;
     const img = c.createImageData(T, T);
     for (let y = 0; y < T; y++) {
       for (let x = 0; x < T; x++) {
@@ -222,7 +222,7 @@ export const createBlockAtlas = () => {
   place('chimney', compose(noise(4301, CHIMNEY, { spread: 8, rim: 'grid', cracks: true })));
   // Reeds: two stems per tile, the rest transparent.
   const reedTile = compose(noise(4401, REED, { spread: 10, ridges: 2 }), { rotate: true });
-  const rc = reedTile.getContext('2d');
+  const rc = reedTile.getContext('2d', { willReadFrequently: true });
   rc.clearRect(0, 0, 8, T);
   rc.clearRect(18, 0, 22, T);
   rc.clearRect(50, 0, 14, T);

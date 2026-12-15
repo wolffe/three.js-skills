@@ -5,7 +5,11 @@
  */
 
 import * as THREE from 'three/webgpu';
-import { CHUNK } from './terrain.js';
+import { CHUNK, HEIGHT, PAD, PW, index } from './terrain.js';
+import * as B from './blocks.js';
+
+const MW = PW * 2;
+const MH = HEIGHT * 2;
 
 const key = (cx, cz) => `${cx},${cz}`;
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -44,6 +48,16 @@ export const createChunkWorld = (engine, physics, opts) => {
   let centerX = Infinity;
   let centerZ = Infinity;
   let bodies = 0;
+  /** Player edits by owning chunk key, in world coordinates; a chunk is always seed + edits. */
+  const edits = new Map();
+  const editsAround = (cx, cz) => {
+    const list = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const e = edits.get(key(cx + dx, cz + dz));
+      if (e) list.push(...e);
+    }
+    return list;
+  };
 
   const dist2 = (chunk) => {
     const dx = chunk.cx - centerX;
@@ -86,9 +100,19 @@ export const createChunkWorld = (engine, physics, opts) => {
   const pump = () => {
     while (idle.length && queue.length) {
       const chunk = queue.shift();
-      if (chunk.state !== 'queued') continue;
+      if (chunk.state !== 'queued' && chunk.state !== 'remesh') continue;
       chunk.state = 'meshing';
-      idle.pop().postMessage({ cx: chunk.cx, cz: chunk.cz, seed });
+      idle.pop().postMessage({ cx: chunk.cx, cz: chunk.cz, seed, edits: editsAround(chunk.cx, chunk.cz) });
+    }
+  };
+
+  const disposeMeshes = (chunk) => {
+    for (const k of ['mesh', 'cutoutMesh', 'glassMesh', 'waterMesh']) {
+      if (chunk[k]) {
+        engine.remove(chunk[k]);
+        chunk[k].geometry.dispose();
+        chunk[k] = null;
+      }
     }
   };
 
@@ -97,8 +121,19 @@ export const createChunkWorld = (engine, physics, opts) => {
     pump();
     const chunk = chunks.get(key(data.cx, data.cz));
     if (!chunk || chunk.state !== 'meshing') return; // unloaded while in flight
+    // A remesh: the old meshes and collider go, the new ones take their place.
+    const rebuilt = !!chunk.blocks;
+    const hadBody = !!chunk.bodyId;
+    if (rebuilt) {
+      disposeMeshes(chunk);
+      removeCollider(chunk);
+    }
     chunk.state = 'ready';
     chunk.opaque = data.opaque;
+    // An old cached worker sends no data: the chunk still renders, mining just finds nothing in it.
+    chunk.blocks = data.blocks ?? null;
+    chunk.micro = new Map();
+    for (const packed of data.microCells ?? []) chunk.micro.set(packed >>> 8, packed & 255);
     chunk.features = data.features ?? [];
     const solid = buildGeometry(data.opaque);
     if (solid) chunk.mesh = placeMesh(chunk, solid, material, true);
@@ -111,14 +146,73 @@ export const createChunkWorld = (engine, physics, opts) => {
     const water = buildGeometry(data.water);
     if (water) {
       chunk.waterMesh = placeMesh(chunk, water, waterMaterial, false);
-      // Water lives on layer 2 so the planar reflection pass (layer 0) never samples itself.
-      chunk.waterMesh.layers.set(2);
     }
-    if (onChunkLoad && chunk.features.length) onChunkLoad(chunk);
+    if (rebuilt && hadBody) addCollider(chunk);
+    if (onChunkLoad && chunk.features.length && !rebuilt) onChunkLoad(chunk);
     notify();
   };
 
-  const workerUrl = new URL('./worker.js', import.meta.url);
+  /** The chunk and padded local block coordinates that hold world (x, z). */
+  const locate = (x, z) => {
+    const cx = Math.floor(x / CHUNK);
+    const cz = Math.floor(z / CHUNK);
+    const chunk = chunks.get(key(cx, cz));
+    if (!chunk || !chunk.blocks) return null;
+    return { chunk, lx: x - cx * CHUNK + PAD, lz: z - cz * CHUNK + PAD };
+  };
+  const blockAt = (x, y, z) => {
+    if (y < 0 || y >= HEIGHT) return B.AIR;
+    const l = locate(x, z);
+    return l ? l.chunk.blocks[index(l.lx, y, l.lz)] : B.AIR;
+  };
+  const microAt = (mx, my, mz) => {
+    if (my < 0 || my >= MH) return 0;
+    const l = locate(mx >> 1, mz >> 1);
+    if (!l) return 0;
+    const lmx = mx - (l.chunk.cx * CHUNK - PAD) * 2;
+    const lmz = mz - (l.chunk.cz * CHUNK - PAD) * 2;
+    return l.chunk.micro.get((lmx * MW + lmz) * MH + my) ?? 0;
+  };
+  const requestRemesh = (cx, cz) => {
+    const chunk = chunks.get(key(cx, cz));
+    if (!chunk || chunk.state !== 'ready') return;
+    chunk.state = 'remesh';
+    queue.unshift(chunk);
+    pump();
+  };
+  /** Write a cell (block or micro, world coordinates), record the edit and remesh the chunks that show it. */
+  const setCell = (t, x, y, z, id) => {
+    const bx = t === 'b' ? x : x >> 1;
+    const bz = t === 'b' ? z : z >> 1;
+    const cx = Math.floor(bx / CHUNK);
+    const cz = Math.floor(bz / CHUNK);
+    const k = key(cx, cz);
+    if (!edits.has(k)) edits.set(k, []);
+    edits.get(k).push({ t, x, y, z, id });
+    const l = locate(bx, bz);
+    if (l) {
+      if (t === 'b') l.chunk.blocks[index(l.lx, y, l.lz)] = id;
+      else {
+        const lmx = x - (cx * CHUNK - PAD) * 2;
+        const lmz = z - (cz * CHUNK - PAD) * 2;
+        const i = (lmx * MW + lmz) * MH + y;
+        if (id) l.chunk.micro.set(i, id);
+        else l.chunk.micro.delete(i);
+      }
+    }
+    // The owner, and any neighbour whose padding holds this cell.
+    const ex = bx - cx * CHUNK;
+    const ez = bz - cz * CHUNK;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        if ((dx === -1 && ex > 0) || (dx === 1 && ex < CHUNK - 1) || (dz === -1 && ez > 0) || (dz === 1 && ez < CHUNK - 1)) continue;
+        requestRemesh(cx + dx, cz + dz);
+      }
+    }
+  };
+
+  // The build stamp on the worker URL (index.php sets it) so a new deploy never pairs a fresh manager with a cached worker.
+  const workerUrl = new URL('./worker.js?v=' + (globalThis.NGIN_BUILD ?? '0'), import.meta.url);
   for (let i = 0; i < workerCount; i++) {
     const worker = new Worker(workerUrl, { type: 'module' });
     worker.onmessage = (e) => onResult(worker, e.data);
@@ -135,24 +229,7 @@ export const createChunkWorld = (engine, physics, opts) => {
   };
 
   const unload = (chunk) => {
-    if (chunk.mesh) {
-      engine.remove(chunk.mesh);
-      chunk.mesh.geometry.dispose();
-    }
-    if (chunk.cutoutMesh) {
-      engine.remove(chunk.cutoutMesh);
-      chunk.cutoutMesh.geometry.dispose();
-      chunk.cutoutMesh = null;
-    }
-    if (chunk.glassMesh) {
-      engine.remove(chunk.glassMesh);
-      chunk.glassMesh.geometry.dispose();
-      chunk.glassMesh = null;
-    }
-    if (chunk.waterMesh) {
-      engine.remove(chunk.waterMesh);
-      chunk.waterMesh.geometry.dispose();
-    }
+    disposeMeshes(chunk);
     removeCollider(chunk);
     if (onChunkUnload && chunk.features?.length) onChunkUnload(chunk);
     chunk.state = 'dead';
@@ -168,7 +245,7 @@ export const createChunkWorld = (engine, physics, opts) => {
         const cz = centerZ + dz;
         const k = key(cx, cz);
         if (chunks.has(k)) continue;
-        const chunk = { cx, cz, state: 'queued', mesh: null, cutoutMesh: null, glassMesh: null, waterMesh: null, bodyId: null, opaque: null, features: [] };
+        const chunk = { cx, cz, state: 'queued', mesh: null, cutoutMesh: null, glassMesh: null, waterMesh: null, bodyId: null, opaque: null, blocks: null, micro: null, features: [] };
         chunks.set(k, chunk);
         queue.push(chunk);
       }
@@ -264,6 +341,15 @@ export const createChunkWorld = (engine, physics, opts) => {
     },
 
     hasGround,
+    blockAt,
+    microAt,
+    setCell,
+    /** How many edits the player has made, for the HUD. */
+    get editCount() {
+      let n = 0;
+      for (const list of edits.values()) n += list.length;
+      return n;
+    },
 
     stats() {
       let ready = 0;

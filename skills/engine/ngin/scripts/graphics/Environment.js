@@ -26,7 +26,7 @@ const environmentPresets = {
         sun: { color: 0xffd9a8, intensity: 2.4, position: [24, 42, 18] },
         hemisphere: { sky: 0xd6b48c, ground: 0x6a7466, intensity: 1.25 },
         ambient: { color: 0x8899aa, intensity: 0.5 },
-        exposure: 1.05,
+        exposure: 1.21,
         skybox: true,
         clouds: 0.72,
     },
@@ -61,7 +61,7 @@ const environmentPresets = {
         sun: { color: 0xb8c8e8, intensity: 0.42, position: [-16, 36, 12] },
         hemisphere: { sky: 0x3a5488, ground: 0x141e30, intensity: 0.4 },
         ambient: { color: 0x22304a, intensity: 0.2 },
-        exposure: 0.72,
+        exposure: 0.83,
     },
 };
 

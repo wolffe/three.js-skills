@@ -10,9 +10,6 @@ export const defaultActions = () => ({
   stow: ['KeyG'],
   crouch: ['KeyC'],
   flashlight: ['KeyL'],
-  device: ['KeyI'],
-  tent: ['KeyT'],
-  device: ['KeyI'],
 });
 
 /** Mutable action → key codes table; games rebind by assigning `map.actions.<action>`. */

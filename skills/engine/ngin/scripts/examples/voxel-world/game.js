@@ -27,17 +27,15 @@ import { hash2 } from './noise.js';
 import { createSoundscape } from './audio.js';
 import { createBlockAtlas } from './atlas.js';
 import { createCrystalField } from './crystals.js';
-import { createArtifacts } from './artifacts.js';
-import { createDevice } from './device.js';
-import { createTent } from './tent.js';
 import { CAUSTIC_SLOTS, createGroundMaterial } from './ground.js';
+import { createMining } from './mining.js';
+import { createDrops } from './drops.js';
+import * as B from './blocks.js';
 import { createChunkWorld } from './chunks.js';
 import { createMinimap } from './minimap.js';
 import { createWaterMaterial } from './water.js';
-import { PlanarReflection } from './planar-reflection.js';
-import { CHUNK, SEA, findSpawn, heightAt, snowLineAt, surfaceAt } from './terrain.js';
+import { CHUNK, SEA, findSpawn, heightAt, snowLineAt } from './terrain.js';
 import { jitterAt } from './mesher.js';
-import * as B from './blocks.js';
 
 const DEFAULT_SEED = 1980;
 /** Chunks of terrain in every direction; fog ends just inside it. */
@@ -81,7 +79,7 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
   const settings = {
     alwaysRun: false,
     viewMode: 'firstPerson',
-    lookMode: 'drag',
+    lookMode: 'capture',
     fov: 75,
     mouseSensitivity: 0.003,
     thirdPersonDistance: 4,
@@ -94,7 +92,6 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
     snow: false,
     ao: true,
     lens: -0.15,
-    reflections: true,
     freeCamera: false,
     volume: 0.6,
     pixelRatio: readDpr(),
@@ -139,12 +136,9 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
   const snowCover = uniform(0);
   const snowLine = uniform(44);
   const glow = uniform(0);
-  const skyTint = uniform(new THREE.Color(0xb8cce0));
-  const sunDir = uniform(new THREE.Vector3(0.4, 0.8, 0.3));
-  const sunTint = uniform(new THREE.Color(0x808080));
   /** The nearest crystal clusters (x, y, z, radius) for the ground's caustics; radius 0 is an empty slot. */
   const crystalSlots = uniformArray(Array.from({ length: CAUSTIC_SLOTS }, () => new THREE.Vector4(0, 0, 0, 0)));
-  const groundUniforms = { wetness, snowCover, snowLine, glow, skyTint, sunDir, sunTint, crystals: crystalSlots };
+  const groundUniforms = { wetness, snowCover, snowLine, glow, crystals: crystalSlots };
   const blockMaterial = createGroundMaterial(atlas, groundUniforms);
   const cutoutMaterial = createGroundMaterial(atlas, groundUniforms, { doubleSided: true });
   // Crystal: a true glass, no texture: transmission for refraction, the sky for
@@ -165,13 +159,9 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
   });
   glassMaterial.emissiveNode = color(0x3fc8b4).mul(glow).mul(0.25);
 
-  // Water: its own shader with a planar mirror of the world above the sea
-  // plane, rendered each frame before the scene; the mesher marks shore faces
-  // in the vertex colour for foam.
-  const SEA_PLANE = SEA + 0.875;
-  const reflection = new PlanarReflection(engine.renderer, { size: 512, far: FOG_FAR + 24 });
-  const waterMaterial = createWaterMaterial({ reflection, planeY: SEA_PLANE });
-  engine.camera.layers.enable(2);
+  // Water: its own shader (wave normals, Fresnel, the sky environment, foam
+  // from the shore flag in the vertex colour).
+  const waterMaterial = createWaterMaterial();
   engine.onLateUpdate(() => {
     // Project the anomaly to the screen for the post-stage haze; strength fades with distance.
     {
@@ -183,7 +173,6 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
       const strength = inFront ? Math.max(0, 1 - dist / 45) : 0;
       ao.setAnomaly(anomalyNdc.x * 0.5 + 0.5, 0.5 - anomalyNdc.y * 0.5, radius, strength);
     }
-    if (settings.reflections) reflection.render(engine.scene, engine.camera, SEA_PLANE);
   });
 
   // The sea is one volume: land never dips below the sea row, so it only
@@ -210,19 +199,14 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
   const chunkKey = (chunk) => `${chunk.cx},${chunk.cz}`;
   let minimap = null;
   const crystals = createCrystalField(engine);
-  /** What the player carries and how they are: artifacts picked up, samples per material, hit points. */
-  const vitals = { hp: 100, hurtAt: -10, artifacts: 0, samples: {}, taken: new Set() };
-  /** A recipe needs 10 units; each sample adds a random 0.01 to 0.10, so about 180 samples. */
-  const SAMPLE_NEED = 10;
-  const SAMPLE_GAIN = [0.01, 0.1];
-  const artifacts = createArtifacts(engine, vitals);
-  // The vitals panel: an HP bar and the sample list, drawn from the DOM.
+  /** How the player is: hit points, and when they were last hurt. */
+  const vitals = { hp: 100, hurtAt: -10 };
+  // The vitals panel: the HP bar and a message line, drawn from the DOM.
   const vitalsEl = document.createElement('div');
   vitalsEl.id = 'vitals';
-  vitalsEl.innerHTML = '<div class="hp"><i></i></div><div class="inv"></div><div class="msg"></div>';
+  vitalsEl.innerHTML = '<div class="hp"><i></i></div><div class="msg"></div>';
   document.body.appendChild(vitalsEl);
   const hpBar = vitalsEl.querySelector('.hp i');
-  const invEl = vitalsEl.querySelector('.inv');
   const msgEl = vitalsEl.querySelector('.msg');
   let msgUntil = 0;
   const say = (text) => {
@@ -232,9 +216,6 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
   const drawVitals = () => {
     hpBar.style.width = `${Math.max(0, vitals.hp)}%`;
     hpBar.style.background = vitals.hp > 40 ? '#5ef0c8' : '#f06a4a';
-    const lines = [`artifacts ${vitals.artifacts}`];
-    for (const [name, n] of Object.entries(vitals.samples)) lines.push(`${name} ${n.toFixed(2)}/${SAMPLE_NEED}${n >= SAMPLE_NEED ? ' ✓' : ''}`);
-    invEl.textContent = lines.join(' · ');
     if (performance.now() > msgUntil) msgEl.textContent = '';
   };
   /** Seabed bubble columns and chimney vents, by chunk; the nearest few get an emitter from a pool. */
@@ -259,7 +240,6 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
       const plants = [];
       const crystalList = [];
       const ambientList = [];
-      const artifactList = [];
       for (const f of chunk.features) {
         if (f.type === 'glow') {
           plants.push(f);
@@ -271,10 +251,6 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
         }
         if (f.type === 'bubble' || f.type === 'vent') {
           ambientList.push(f);
-          continue;
-        }
-        if (f.type === 'artifact') {
-          artifactList.push(f);
           continue;
         }
         if (f.type !== 'geyser') continue;
@@ -291,7 +267,6 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
       if (list.length) geysers.set(chunkKey(chunk), list);
       if (plants.length) glowPlants.set(chunkKey(chunk), plants);
       crystals.addChunk(chunkKey(chunk), crystalList);
-      artifacts.addChunk(chunkKey(chunk), artifactList);
       if (ambientList.length) ambientFeatures.set(chunkKey(chunk), ambientList);
     },
     onChunkUnload(chunk) {
@@ -307,7 +282,6 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
       }
       glowPlants.delete(key);
       crystals.removeChunk(key);
-      artifacts.removeChunk(key);
       ambientFeatures.delete(key);
     },
   });
@@ -323,6 +297,69 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
     glowLights.push(light);
   }
 
+  // MINING. The hotbar holds what was mined, nine slots in order of first find.
+  const inventory = new Map();
+  const hotbarEl = document.createElement('div');
+  hotbarEl.id = 'hotbar';
+  document.body.appendChild(hotbarEl);
+  let hotbarSelected = 0;
+  const iconFor = (id) => {
+    const tile = B.FACE_TILES[id]?.[2] ?? 0;
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const col = tile % B.ATLAS_COLS;
+    const row = Math.floor(tile / B.ATLAS_COLS);
+    const sx = col * B.CELL_PX + B.GUTTER_PX;
+    const sy = (B.ATLAS_ROWS - 1 - row) * B.CELL_PX + B.GUTTER_PX;
+    ctx.drawImage(atlas.map.image, sx, sy, B.TILE_PX, B.TILE_PX, 0, 0, 32, 32);
+    return c;
+  };
+  const drawHotbar = () => {
+    const ids = [...inventory.keys()].slice(0, 9);
+    hotbarEl.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot' + (i === hotbarSelected ? ' on' : '');
+      const id = ids[i];
+      if (id != null) {
+        slot.appendChild(iconFor(id));
+        const n = document.createElement('b');
+        n.textContent = inventory.get(id);
+        slot.appendChild(n);
+        slot.title = B.NAME[id];
+      }
+      hotbarEl.appendChild(slot);
+    }
+  };
+  drawHotbar();
+  const liftAt = (x, z) => jitterAt(x, z, seed);
+  const drops = createDrops(engine, blockMaterial, world, {
+    seaLevel: SEA,
+    liftAt,
+    onCollect(id) {
+      inventory.set(id, (inventory.get(id) ?? 0) + 1);
+      drawHotbar();
+    },
+  });
+  const mining = createMining(engine, world, input, {
+    liftAt,
+    onBreak(kind, id, x, y, z) {
+      const c = kind === 'b' ? [x + 0.5, y + 0.5, z + 0.5] : [x * 0.5 + 0.25, y * 0.5 + 0.25, z * 0.5 + 0.25];
+      drops.spawn(id, c[0], c[1], c[2]);
+      // A broken light-bearer takes its light with it.
+      if (id === B.GLOW || id === B.BLADDER || id === B.CRYSTAL) {
+        for (const list of glowPlants.values()) {
+          for (let i = list.length - 1; i >= 0; i--) {
+            const f = list[i];
+            if (Math.abs(f.x - c[0]) < 1.1 && Math.abs(f.z - c[2]) < 1.1 && Math.abs(f.y - c[1]) < 2) list.splice(i, 1);
+          }
+        }
+      }
+    },
+  });
+
   // The plaza: flat ground around the spawn, with the campfire, the two fans
   // and the row of every particle effect from the old sandbox.
   const spawn = findSpawn(seed);
@@ -334,72 +371,8 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
   anomalyFx.setRate(1);
   physics.addForceField({ origin: { x: anomalyPos.x, y: ground, z: anomalyPos.z }, direction: { x: 0, y: 1, z: 0 }, reach: 4.5, radius: 1.8, acceleration: 18 });
   const anomalyNdc = new THREE.Vector3();
-  // The scanner in the hand: I brings it out and puts it away; its screen shows the sampler.
-  let lastSample = null;
-  const device = createDevice(engine, { getState: () => ({ hp: vitals.hp, artifacts: vitals.artifacts, samples: vitals.samples, need: SAMPLE_NEED, last: lastSample }) });
   const ANOMALY_RADIUS = 2.6;
   let anomalyThrowAt = 0;
-  // The tent: T pitches it on the ground ahead, T again packs it.
-  const tent = createTent(engine, physics);
-  const tentForward = new THREE.Vector3();
-  const toggleTent = () => {
-    if (tent.deployed) {
-      tent.pack();
-      say('Tent packed');
-      return;
-    }
-    const feet = physics.getCharacterPosition();
-    engine.camera.getWorldDirection(tentForward);
-    const yaw = Math.atan2(tentForward.x, tentForward.z);
-    const x = feet.x + Math.sin(yaw) * 3.6;
-    const z = feet.z + Math.cos(yaw) * 3.6;
-    const h = heightAt(Math.floor(x), Math.floor(z), seed);
-    if (h <= SEA) {
-      say('Not on water');
-      return;
-    }
-    tent.deploy(x, h + 1 + jitterAt(Math.floor(x), Math.floor(z), seed), z, yaw);
-    say('Tent pitched');
-  };
-
-  // The E key: pick up an artifact within reach, or take a sample of what the crosshair rests on.
-  const rayDir = new THREE.Vector3();
-  const sampleName = (hit) => {
-    const c = crystals.nearest(hit.x, hit.z, 1)[0];
-    if (c && Math.hypot(c.x - hit.x, c.z - hit.z) < 1.8) return 'crystal';
-    for (const list of glowPlants.values()) for (const f of list) if (Math.hypot(f.x - hit.x, f.z - hit.z) < 1.4) return 'lichen';
-    for (const list of geysers.values()) for (const g of list) if (Math.hypot(g.x - hit.x, g.z - hit.z) < 3) return 'geyser water';
-    const id = surfaceAt(Math.floor(hit.x), Math.floor(hit.z), seed);
-    if (id === B.BLACK_SAND) return 'black sand';
-    if (id === B.MOSS) return 'moss';
-    if (id === B.SNOW) return 'snow';
-    if (id === B.GRAVEL) return 'gravel';
-    if (id === B.STONE || id === B.BEDROCK) return 'rock';
-    return 'soil';
-  };
-  const interact = () => {
-    const feet = physics.getCharacterPosition();
-    const found = artifacts.nearest(feet.x, feet.z, 2.8);
-    if (found) {
-      artifacts.take(found);
-      vitals.artifacts++;
-      say(`Artifact picked up (${vitals.artifacts})`);
-      return;
-    }
-    const cam = engine.camera;
-    cam.getWorldDirection(rayDir);
-    const hit = physics.castRay(cam.position.x, cam.position.y, cam.position.z, rayDir.x, rayDir.y, rayDir.z, 3.5);
-    if (!hit) {
-      say('Nothing in reach');
-      return;
-    }
-    const name = sampleName(hit);
-    const gain = SAMPLE_GAIN[0] + Math.random() * (SAMPLE_GAIN[1] - SAMPLE_GAIN[0]);
-    const n = Math.min(SAMPLE_NEED, (vitals.samples[name] ?? 0) + gain);
-    vitals.samples[name] = n;
-    lastSample = name;
-    say(n >= SAMPLE_NEED ? `${name}: recipe complete` : `Sampled ${name} (+${gain.toFixed(2)}, ${n.toFixed(2)}/${SAMPLE_NEED})`);
-  };
   createFan(engine, physics, materials, { id: 'fan_up', x: spawn.x + 3, y: ground + 0.22, z: spawn.z + 10 });
   createFan(engine, physics, materials, {
     id: 'fan_side',
@@ -627,6 +600,13 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
     }
     if (e.code === 'KeyF') setFreeCamera(!settings.freeCamera);
     if (e.code === 'KeyR') respawn();
+    if (e.code.startsWith('Digit')) {
+      const n = +e.code.slice(5);
+      if (n >= 1 && n <= 9) {
+        hotbarSelected = n - 1;
+        drawHotbar();
+      }
+    }
   });
 
   const hud = document.getElementById('hud');
@@ -645,6 +625,17 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
     focus.x = settings.freeCamera ? freePos.x : p.x;
     focus.z = settings.freeCamera ? freePos.z : p.z;
     world.update(focus.x, focus.z);
+    // Mining: aim and break in first person, on foot; drops fall, lie and come to the player.
+    if (!mining.frozen) mining.update(dt, settings.viewMode === 'firstPerson' && !settings.freeCamera);
+    {
+      const wheel = input.consumeWheel();
+      if (wheel) {
+        hotbarSelected = (hotbarSelected + wheel + 9) % 9;
+        drawHotbar();
+      }
+      const feet = physics.getCharacterPosition();
+      drops.update(dt, feet);
+    }
     if (p.y < -4 && !settings.freeCamera) respawn();
 
     // The day/night cycle rewrites the preset fog; keep it inside the loaded
@@ -668,25 +659,10 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
     wetness.value = wet;
     snow += ((settings.snow ? 1 : 0) - snow) * Math.min(1, dt / (settings.snow ? 40 : settings.rain ? 40 : 180));
     snowCover.value = snow;
-    if (engine.scene.fog) skyTint.value.copy(engine.scene.fog.color).multiplyScalar(1.15);
-    const sun = environment.sun;
-    if (sun) {
-      sunDir.value.copy(sun.position).normalize();
-      sunTint.value.copy(sun.color).multiplyScalar(Math.min(1, sun.intensity / 2.4));
-    }
 
     // Bioluminescence comes up as the light goes.
     const night = 1 - smoothstepJs(0.04, 0.3, daylight);
     glow.value = 0.15 + night * 1.6;
-    artifacts.setGlow(night);
-    artifacts.update(clock);
-    if (input.wasPressed('interact') && !settings.freeCamera) interact();
-    if (input.wasPressed('device')) device.toggle();
-    if (input.wasPressed('tent') && !settings.freeCamera) toggleTent();
-    tent.update(dt);
-    tent.setNight(night);
-    device.update(dt, clock);
-    device.setGlow(night);
     // The anomaly: inside its reach it hurts and, every so often, throws the character hard.
     {
       const feet = physics.getCharacterPosition();
@@ -815,8 +791,7 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
       const fps = Math.round(frames / hudTimer);
       const at = settings.freeCamera ? freePos : p;
       const mode = settings.freeCamera ? 'free camera · ' : '';
-      const sky = settings.rain ? 'rain' : settings.snow ? 'snow' : 'overcast';
-      hud.textContent = `${mode}${Math.floor(at.x)}, ${Math.floor(at.y)}, ${Math.floor(at.z)} · seed ${seed} · ${sky} · ${s.ready}/${s.chunks} chunks · ${s.bodies} colliders · ${fps} fps`;
+      hud.textContent = `${mode}${Math.floor(at.x)}, ${Math.floor(at.y)}, ${Math.floor(at.z)} · ${fps} fps`;
       hudTimer = 0;
       frames = 0;
     }
@@ -834,12 +809,11 @@ export const createGame = async (canvas, { onBoot = () => {} } = {}) => {
     geysers,
     glowPlants,
     crystals,
-    artifacts,
     vitals,
-    interact,
-    device,
-    tent,
     anomalyPos,
+    mining,
+    drops,
+    inventory,
     environment,
     ao,
     /** For headless checks: force the wet ground and snow cover levels. */

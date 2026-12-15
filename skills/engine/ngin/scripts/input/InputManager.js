@@ -187,6 +187,7 @@ export const createInputManager = (canvas = null, engine = null) => {
         wasPressed,
         wasCodePressed,
         isMouseDown: (button) => buttons.has(button),
+        isPointerLocked: () => pointerLocked,
         getMove,
         consumeWheel() {
             const w = wheelDelta;

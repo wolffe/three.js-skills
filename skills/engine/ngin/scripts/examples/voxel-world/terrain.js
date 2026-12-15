@@ -456,10 +456,6 @@ export const generateChunk = (cx, cz, seed) => {
         }
         continue;
       }
-      // Artifacts: rare, on dry open ground, away from the plaza.
-      if (hash2(wx, wz, seed + 213) < 0.00009 && h > SEA + 1 && blocks[index(lx, h + 1, lz)] === B.AIR && plazaDistance2(wx, wz, seed) > (PLAZA_RADIUS + 3) ** 2) {
-        features.push({ type: 'artifact', x: wx + 0.5, y: h + 1, z: wz + 0.5, seed: hash2(wx, wz, seed + 214) });
-      }
       if (hash2(wx, wz, seed + 207) > 0.0002) continue;
       if (h <= SEA + 1 || h + 2 >= HEIGHT) continue;
       if (fbm(wx / 120, wz / 120, seed + 209, 2) < 0.25) continue;
@@ -520,6 +516,35 @@ export const generateChunk = (cx, cz, seed) => {
   }
 
   return { blocks, micro, features };
+};
+
+/**
+ * Player edits, applied after generation so a chunk is always seed + edits.
+ * Each edit is in world coordinates: block edits on the full grid, micro
+ * edits on the half grid (two cells a block). Out-of-range edits are ignored,
+ * so a neighbour's list can be passed whole.
+ * @param {Uint8Array} blocks
+ * @param {Uint8Array} micro
+ * @param {Array<{ t: 'b' | 'm', x: number, y: number, z: number, id: number }>} edits
+ */
+export const applyEdits = (blocks, micro, edits, cx, cz) => {
+  const ox = cx * CHUNK - PAD;
+  const oz = cz * CHUNK - PAD;
+  const MW = PW * 2;
+  const MH = HEIGHT * 2;
+  for (const e of edits) {
+    if (e.t === 'b') {
+      const lx = e.x - ox;
+      const lz = e.z - oz;
+      if (lx < 0 || lz < 0 || lx >= PW || lz >= PW || e.y < 0 || e.y >= HEIGHT) continue;
+      blocks[index(lx, e.y, lz)] = e.id;
+    } else {
+      const mx = e.x - ox * 2;
+      const mz = e.z - oz * 2;
+      if (mx < 0 || mz < 0 || mx >= MW || mz >= MW || e.y < 0 || e.y >= MH) continue;
+      micro[(mx * MW + mz) * MH + e.y] = e.id;
+    }
+  }
 };
 
 /**

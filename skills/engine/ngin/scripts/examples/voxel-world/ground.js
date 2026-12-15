@@ -3,10 +3,8 @@
  * from the atlas, the glowing lichen from its emissive sheet, and two weather
  * terms ride on top, both driven by uniforms the game integrates:
  *
- *  - WET, after the Hard Road recipe (procedural-world.js there), minus its
- *    puddles: a wet film on flat ground, none on slopes;
- *    albedo to 65 %; and the sky put back through the emissive as a sheen
- *    weighted by Fresnel^5 on a grainy micro-normal, plus a sun glint.
+ *  - WET: a film on flat ground, none on slopes; the albedo drops to 65 % and the
+ *    roughness falls, nothing reflects (the look is painterly, not glossy).
  *  - SNOW: while it snows, flat upward faces whiten pixel by pixel.
  *
  * All variation is pixelated: the noises are sampled on an 8 cells per metre grid.
@@ -15,8 +13,6 @@
 import * as THREE from 'three/webgpu';
 import { ATLAS_COLS, ATLAS_PX, ATLAS_ROWS, CELL_PX, GUTTER_PX, TILE, TILE_PX } from './blocks.js';
 import {
-  cameraPosition,
-  dot,
   float,
   hash,
   mix,
@@ -25,8 +21,6 @@ import {
   normalWorld,
   normalize,
   positionWorld,
-  pow,
-  reflect,
   smoothstep,
   step,
   texture,
@@ -40,7 +34,7 @@ export const CAUSTIC_SLOTS = 8;
 
 /**
  * @param {{ map: THREE.Texture, roughnessMap: THREE.Texture, emissiveMap: THREE.Texture }} atlas
- * @param {{ wetness: any, snowCover: any, snowLine: any, glow: any, skyTint: any, sunDir: any, sunTint: any, crystals: any }} u uniforms;
+ * @param {{ wetness: any, snowCover: any, snowLine: any, glow: any, crystals: any }} u uniforms;
  *   `crystals` is a uniformArray of CAUSTIC_SLOTS Vector4 (x, y, z, radius), radius 0 for an empty slot
  * @param {{ doubleSided?: boolean }} [opts] two-sided for the cutout mesh (leaves, reeds), so a leaf shows its back through a hole
  */
@@ -63,24 +57,8 @@ export const createGroundMaterial = (atlas, u, opts = {}) => {
   const speck = mx_noise_float(cell.mul(vec3(1.3, 1.3, 1)).add(vec3(0, 0, 3.0))).mul(0.5).add(0.5);
   const flat = smoothstep(0.55, 0.95, N0.y);
 
-  // Wet film.
+  // Wet film: darker and smoother ground, no reflected sky (painterly, not glossy).
   const wet = u.wetness.mul(flat).mul(float(0.6).add(speck.mul(0.4)));
-  const bq = (p, o) => mx_noise_float(vec3(p.x, p.y, o)).mul(0.5);
-  const pA = cell.xy.mul(2.2);
-  const pB = cell.xy.mul(7.1);
-  const Nb = normalize(
-    N0.add(vec3(bq(pA, 0.0), bq(pA, 31.0), bq(pA, 67.0)).mul(0.9))
-      .add(vec3(bq(pB, 11.0), bq(pB, 47.0), bq(pB, 83.0)).mul(0.55))
-  );
-  const V = normalize(cameraPosition.sub(Pw));
-  const R = reflect(V.negate(), Nb);
-  const fresW = pow(float(1).sub(dot(Nb, V).max(0)), 5.0);
-  const skySheen = u.skyTint.mul(mix(0.3, 0.92, R.y.mul(0.5).add(0.5)));
-  const sunSpec = pow(dot(R, u.sunDir).max(0), 60.0).mul(dot(N0, u.sunDir).max(0));
-  const sheen = skySheen
-    .mul(wet.mul(wet).mul(float(0.068).add(fresW.mul(0.45))))
-    .add(u.sunTint.mul(sunSpec).mul(wet).mul(0.6))
-    .mul(0.6);
 
   // Snow cover, settling from the top down on flat faces, and only above the
   // snow line (it snows in the mountains, it rains below).
@@ -134,9 +112,9 @@ export const createGroundMaterial = (atlas, u, opts = {}) => {
   const rayOn = smoothstep(0.22, 0.55, ray);
   const edge = mx_noise_float(vec3(Pw.x.mul(1.9), Pw.z.mul(1.9), bestY)).mul(0.5).add(0.5);
   const reachLen = bestR.mul(float(0.35).add(ray.mul(1.1))).mul(float(0.75).add(edge.mul(0.5)));
-  const falloff = float(1).sub(smoothstep(reachLen.mul(0.25), reachLen, bestD)).pow(1.4);
+  const falloff = float(1).sub(smoothstep(reachLen.mul(0.25), reachLen, bestD)).mul(float(1).sub(smoothstep(reachLen.mul(0.25), reachLen, bestD)).mul(0.4).add(0.6));
   const level = float(1).sub(smoothstep(0.8, 1.6, Pw.y.sub(bestY).abs()));
   const caustic = vec3(0.54, 0.94, 0.88).mul(tile).mul(rayOn).mul(falloff).mul(level).mul(flat).mul(u.glow.mul(0.35).add(0.4)).mul(3.4);
-  material.emissiveNode = texture(atlas.emissiveMap).mul(u.glow).add(sheen.mul(float(1).sub(snow))).add(caustic);
+  material.emissiveNode = texture(atlas.emissiveMap).mul(u.glow).add(caustic);
   return material;
 };

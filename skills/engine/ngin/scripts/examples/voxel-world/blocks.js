@@ -137,6 +137,63 @@ for (const [full, slab] of [
 }
 SLAB_OF[GRAVEL] = SLAB_DIRT;
 
+/** Item names, for the hotbar. */
+export const NAME = new Array(BLOCK_COUNT).fill('block');
+NAME[DIRT] = 'dirt';
+NAME[STONE] = 'stone';
+NAME[BLACK_SAND] = 'black sand';
+NAME[LOG] = 'wood';
+NAME[NEEDLES] = 'leaves';
+NAME[SNOW] = 'snow';
+NAME[GRAVEL] = 'gravel';
+NAME[BEDROCK] = 'bedrock';
+NAME[DEADWOOD] = 'dead wood';
+NAME[MOSS] = 'moss';
+NAME[SLAB_DIRT] = 'dirt slab';
+NAME[SLAB_STONE] = 'stone slab';
+NAME[SLAB_SAND] = 'sand slab';
+NAME[SLAB_SNOW] = 'snow slab';
+NAME[SLAB_MOSS] = 'moss slab';
+NAME[CONCRETE] = 'concrete';
+NAME[CONCRETE_DARK] = 'dark concrete';
+NAME[RUST] = 'rusted metal';
+NAME[GLOW] = 'lichen';
+NAME[SLAB_CONCRETE] = 'concrete slab';
+NAME[BOULDER] = 'rock';
+NAME[LEAVES_DEAD] = 'dead leaves';
+NAME[LICHEN_SHELF] = 'lichen shelf';
+NAME[BLADDER] = 'bladder';
+NAME[CHIMNEY] = 'chimney rock';
+NAME[REED] = 'reed';
+NAME[FUNGUS] = 'fungus';
+NAME[CRYSTAL] = 'crystal';
+
+/** Seconds to break by hand, after Minecraft's no-tool times; Infinity never breaks; 0 is not a target. */
+export const HARDNESS = new Float32Array(BLOCK_COUNT).fill(0.75);
+HARDNESS[AIR] = 0;
+HARDNESS[WATER] = 0;
+HARDNESS[BEDROCK] = Infinity;
+HARDNESS[STONE] = 7.5;
+HARDNESS[SLAB_STONE] = 7.5;
+HARDNESS[BOULDER] = 7.5;
+HARDNESS[CHIMNEY] = 7.5;
+HARDNESS[CONCRETE] = 9;
+HARDNESS[CONCRETE_DARK] = 9;
+HARDNESS[SLAB_CONCRETE] = 9;
+HARDNESS[RUST] = 12;
+HARDNESS[LOG] = 3;
+HARDNESS[DEADWOOD] = 2.2;
+HARDNESS[NEEDLES] = 0.35;
+HARDNESS[LEAVES_DEAD] = 0.3;
+HARDNESS[SNOW] = 0.3;
+HARDNESS[SLAB_SNOW] = 0.3;
+HARDNESS[GLOW] = 0.2;
+HARDNESS[LICHEN_SHELF] = 0.3;
+HARDNESS[BLADDER] = 0.3;
+HARDNESS[REED] = 0.2;
+HARDNESS[FUNGUS] = 0.3;
+HARDNESS[CRYSTAL] = 2;
+
 /** 1 for a cutout block (holes in its tile): drawn two-sided in its own buffer, never hiding a solid neighbour's face. */
 export const CUTOUT = new Uint8Array(BLOCK_COUNT);
 CUTOUT[NEEDLES] = 1;

@@ -1,10 +1,8 @@
 /**
  * The water surface: crossing wave trains in the normal, a slow swell in the
- * position, and a planar reflection of the world above the sea plane blended
- * in by Fresnel, so the sheet mirrors the sky and the shore at a grazing
- * angle and shows its own teal when you look straight down. Puddles off the
- * sea plane fall back to the body colour and the sky environment. Foam where
- * the mesher flagged a shore face (vertex colour 1).
+ * position, a deep-to-shallow body colour by Fresnel, the sky environment for
+ * its shine, and foam where the mesher flagged a shore face (vertex colour 1)
+ * or where drifting patches sit on open water.
  */
 
 import * as THREE from 'three/webgpu';
@@ -24,16 +22,11 @@ import {
   time,
   transformNormalToView,
   uniform,
-  vec2,
   vec3,
   vertexColor,
 } from 'three/tsl';
-import { planarReflectionSample } from './planar-reflection.js';
 
-/**
- * @param {{ reflection: import('./planar-reflection.js').PlanarReflection, planeY: number }} opts
- */
-export const createWaterMaterial = ({ reflection, planeY }) => {
+export const createWaterMaterial = () => {
   const material = new THREE.MeshStandardNodeMaterial({
     transparent: true,
     roughness: 0.12,
@@ -44,9 +37,6 @@ export const createWaterMaterial = ({ reflection, planeY }) => {
 
   const deep = uniform(new THREE.Color(0x1c4a62));
   const shallow = uniform(new THREE.Color(0x3f8aa0));
-  /** The mirror is tinted toward the water so a bright overcast sky never turns the sea grey. */
-  const mirrorTint = uniform(new THREE.Color(0x7fb4c8));
-  const reflectStrength = uniform(1);
   const foam = color(0xd6e3e8);
 
   const wx = positionWorld.x;
@@ -76,11 +66,7 @@ export const createWaterMaterial = ({ reflection, planeY }) => {
   const foamMask = vertexColor().r.max(openFoam).mul(foamPatch);
   const body = mix(deep, shallow, fresnel.mul(0.5));
 
-  // The mirror is exact only on the sea plane; puddles elsewhere keep the body colour.
-  const onPlane = float(1).sub(positionWorld.y.sub(planeY).abs().mul(3)).clamp(0, 1);
-  const mirror = planarReflectionSample(reflection, vec2(slopeX, slopeZ).mul(0.08));
-  const mirrorAmount = fresnel.mul(0.65).add(0.14).clamp(0, 1).mul(onPlane).mul(reflectStrength);
-  const surface = mix(body, mirror.color.rgb.mul(mirrorTint), mirrorAmount);
+  const surface = body;
 
   material.colorNode = mix(surface, foam, foamMask.mul(0.8));
   material.opacityNode = mix(float(0.82), float(0.97), fresnel).max(foamMask.mul(0.95));
@@ -91,14 +77,9 @@ export const createWaterMaterial = ({ reflection, planeY }) => {
   material.positionNode = positionLocal.add(vec3(0, swell, 0));
 
   return Object.assign(material, {
-    setColors(deepHex, shallowHex, mirrorHex) {
+    setColors(deepHex, shallowHex) {
       deep.value.setHex(deepHex);
       shallow.value.setHex(shallowHex);
-      if (mirrorHex != null) mirrorTint.value.setHex(mirrorHex);
-    },
-    /** 0 turns the mirror off (body colour and sky environment only). */
-    setReflection(on) {
-      reflectStrength.value = on ? 1 : 0;
     },
   });
 };
