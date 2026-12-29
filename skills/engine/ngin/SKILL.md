@@ -1,11 +1,11 @@
 ---
 name: ngin
-description: A complete code-first Three.js 0.187 WebGPU game engine for Roblox and Minecraft-style browser games, shipped as source. Engine loop, Jolt 1.1.0 physics with a CharacterVirtual player (walk, run, crouch, jump, swim), first and third person cameras, an R6 block character, wheeled vehicles and a towing truck, boats and buoyancy volumes, look-at interaction with carry and inventory, 16-texel procedural block textures and a material library, environment presets with a cascaded sun, day and night, rain, snow, particles, SSAO, GLB placement with colliders, and an infinite chunk-streamed voxel world. Use when a request wants a playable browser game or sandbox where walking, driving or boats already work, a blocky look, or an infinite procedural block map, with no bundler. Ships scripts/ (the engine) and scripts/examples/ (starter, sandbox, voxel-world).
+description: A complete code-first Three.js 0.188 WebGPU game engine for Roblox and Minecraft-style browser games, shipped as source. Engine loop, Jolt 1.1.0 physics with a CharacterVirtual player (walk, run, crouch, jump, swim), first and third person cameras, an R6 block character, wheeled vehicles and a towing truck, boats and buoyancy volumes, look-at interaction with carry and inventory, 16-texel procedural block textures and a material library, environment presets with a cascaded sun, day and night, rain, snow, particles, SSAO, GLB placement with colliders, and an infinite chunk-streamed voxel world. Use when a request wants a playable browser game or sandbox where walking, driving or boats already work, a blocky look, or an infinite procedural block map, with no bundler. Ships scripts/ (the engine) and scripts/examples/ (starter, sandbox, voxel-world).
 ---
 
 # NGIN
 
-Target: Three.js 0.187.0, WebGPU renderer (`three/webgpu`) and TSL (`three/tsl`), the
+Target: Three.js 0.188.0, WebGPU renderer (`three/webgpu`) and TSL (`three/tsl`), the
 addons at `three/addons/`, and `jolt-physics` 1.1.0 (`wasm-compat`). `WebGPURenderer`
 only; the renderer falls back to its WebGL2 backend by itself where WebGPU is missing.
 Browser ES modules through an import map, no bundler, no framework, no build step. The
@@ -42,7 +42,7 @@ internal layout; the modules import each other by relative path.
 | `scripts/examples/starter.js` | the smallest game: ground, player, resize, V to switch view |
 | `scripts/examples/sandbox.js` | every module wired: pool, boats, five vehicles, crates, GLB building, weather, AO warm-up |
 | `scripts/examples/voxel-world/` | the infinite block world: `noise.js`, `blocks.js`, `terrain.js`, `mesher.js`, `worker.js`, `atlas.js`, `chunks.js`, `game.js` |
-| `references/page.html` | the page: import map pinned to 0.187.0 and Jolt 1.1.0, boot card, canvas |
+| `references/page.html` | the page: import map pinned to 0.188.0 and Jolt 1.1.0, boot card, canvas |
 
 The sandbox loads two GLB files that are not shipped (a building and a pickup). Drop
 those two calls or point them at models of your own; everything else is generated.
@@ -120,7 +120,7 @@ physics; nothing else calls `physics.step`.
   `createGrassBlockGeometry(unit)` for grass cubes; `applyWorldUVs(geometry, tile, origin)`
   for world-tiled ground boxes.
 - `environment`: `load(preset)`, `setTimeOfDay(0..1)` (0 midnight, 0.25 dawn, 0.5 noon),
-  `setCycle(bool)`, `sun`. The sun is the r187 `SunLight` with two 2048 cascades over
+  `setCycle(bool)`, `sun`. The sun is the `SunLight` addon with two 2048 cascades over
   128 m; the sky dome follows the camera and the cloud field wraps around it, so the
   world may be unbounded. Fog is `scene.fog` plus a matching `fogNode`; set
   `scene.fog.near/far` after `load` to match a streamed view distance.
@@ -143,7 +143,7 @@ physics; nothing else calls `physics.step`.
 
 The long form of each area, with the measurements, is in `references/`: `walking.md`,
 `interaction.md`, `vehicle.md`, `water.md`, `effects.md`, `glb.md`, `textures.md`, and
-`three-r187-notes.md` for the r186/r187 adoption notes.
+`three-r187-notes.md` for the r186/r187 adoption notes. `three-r188-notes.md` for r188: the new three.nodes.js build file, DenoiseNode options, SkyMesh turbidity, PostProcessing → RenderPipeline, the weaker multi-bounce AO and ambient specular, and the viewport-texture shadow-pass regression with its workaround.
 
 ## The infinite voxel world
 
@@ -201,10 +201,11 @@ engine above. It is the pattern for any streamed world.
 
 ## Traps
 
-- `SunLight.registerNode(SunLightNode)` must run before the first `SunLight` on r187
+- `SunLight.registerNode(SunLightNode)` must run before the first `SunLight` since r187
   (`renderer.library.addLight` is gone). `Environment.js` does it.
 - Chained TSL `a.mix(b, t)` evaluates as `mix(b, t, a)`. Use the functional `mix(a, b, t)`.
-- `compileAsync` is not re-entrant, and a targeted compile leaves its render target set.
+- Up to r187 `compileAsync` was not re-entrant and a targeted compile left its render target set;
+  r188 restores the renderer state before every yield.
 - `physics.halfHeight()` is the capsule's cylinder half (0.55 m standing); the character
   position minus it is the feet. Place a character with `feetY + halfHeight()`.
 - A `CanvasTexture` flips Y: UV v = 1 is the top of the canvas. Build atlases bottom-up.

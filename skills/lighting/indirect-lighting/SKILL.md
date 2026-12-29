@@ -1,15 +1,15 @@
 ---
 name: indirect-lighting
-description: "Baked diffuse global illumination for Three.js WebGPU scenes with the r187 LightProbeGrid (a 3D grid of spherical-harmonic probes, GPU-baked with bounces, applied to every lit material) and LightMapper (bakes that irradiance into a uv1 light map with unwrapUVs). Use for interiors, halls, concourses, under bridges, street canyons and anywhere the sun does not reach but light should: bounce light, colour bleed, ambient that changes from room to room."
+description: "Baked diffuse global illumination for Three.js WebGPU scenes with the LightProbeGrid addon (a 3D grid of spherical-harmonic probes, GPU-baked with bounces, applied to every lit material) and LightMapper (bakes that irradiance into a uv1 light map with unwrapUVs). Use for interiors, halls, concourses, under bridges, street canyons and anywhere the sun does not reach but light should: bounce light, colour bleed, ambient that changes from room to room."
 ---
 
 # Indirect lighting
 
-Target: Three.js 0.187.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); WebGPU only, no WebGL fallback, no GLSL strings.
+Target: Three.js 0.188.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); WebGPU only, no WebGL fallback, no GLSL strings.
 
 Direct light is the `lighting` skill. This one is what happens after the first bounce: the glow
 of a sunlit floor on a ceiling, the colour of a red wall on a white one, the dimness of a corridor
-compared to the hall it leaves. Two r187 tools do it, both GPU-resident and both baked, so they
+compared to the hall it leaves. Two addons (since r187) do it, both GPU-resident and both baked, so they
 cost almost nothing per frame.
 
 ## Two tools
@@ -74,11 +74,20 @@ scene.add(helper);
 
 ```js
 import { LightMapper } from 'three/addons/lighting/LightMapper.js';
-import { lightProbeGridIrradiance } from 'three/addons/tsl/lighting/LightProbeGridNode.js';
+import { evaluateGridIrradiance } from 'three/addons/tsl/lighting/LightProbeGridNode.js';
 import { unwrapUVs } from 'three/addons/utils/unwrapUVs.js';
+import { texture3D, vec3 } from 'three/tsl';
+
+// The grid's irradiance at a world position, the way the grid itself lights a material (r188 no longer exports this)
+const gridIrradiance = (position, normal) => {
+  const { min, max } = probes.boundingBox, corner = vec3(min), size = vec3(max).sub(corner), res = vec3(probes.resolution);
+  const half = vec3(0.5).div(res);
+  const uvw = position.add(normal.mul(size.div(res)).mul(0.5)).sub(corner).div(size).clamp(half, half.oneMinus());
+  return evaluateGridIrradiance(texture3D(probes.texture), uvw, res, normal).mul(probes.intensity);
+};
 
 const atlas = unwrapUVs(staticGroup, { resolution: 2048, padding: 3 }); // writes uv1; each mesh gets a new geometry
-const mapper = new LightMapper(renderer, atlas.resolution, (position, normal) => lightProbeGridIrradiance(probes, position, normal));
+const mapper = new LightMapper(renderer, atlas.resolution, gridIrradiance);
 mapper.addObjects(staticMeshes);
 mapper.update(16);                                                       // 16 samples at once, or 1 per frame
 for (const material of staticMaterials) material.lightMap = mapper.texture;
@@ -104,8 +113,8 @@ for (const material of staticMaterials) material.lightMap = mapper.texture;
   light maps for everything static. Not run in this catalog.
 - **Not for** skinned or instanced meshes (the instanced facades of `megacity` take the grid),
   or anything that moves.
-- **Live preview.** `scenePass.contextNode = builtinGIContext(float(1), fn(positionWorld,
-  normalWorld, frame))` evaluates the same irradiance per pixel every frame, for checking the
+- **Live preview.** `scenePass.contextNode = builtinIndirectDiffuseContext(vec4(
+  gridIrradiance(positionWorld, normalWorld), 1))` with `probes.visible = false` evaluates the same irradiance per pixel every frame, for checking the
   grid before baking the map.
 
 ## Checklist
@@ -118,4 +127,5 @@ for (const material of staticMaterials) material.lightMap = mapper.texture;
 4. Remove the hemisphere light indoors; the room is the fill now.
 5. Dispose both (`probes.dispose()`, `mapper.dispose()`) when the area is unloaded.
 
-Not run in this catalog; the sizes and counts are the r187 examples' settings.
+The grid, the light map and the live preview were run on r188 in a small test room and gave the
+same brightness. The sizes and counts are the r187 examples' settings.

@@ -31,7 +31,7 @@ A greenhouse closes those loops only if it also has:
 - **air circulation** through the canopy, not just a sealed volume
 - **make-up water** and a **gas buffer** for the days when the crop and the crew are out of phase
 
-The kit shows the first two explicitly (core, manifolds, tank, drain stub) and leaves the air handling to the `pipes` and `lighting` skills. A dome with no return path is a conservatory, not a life-support system.
+The kit shows the first two explicitly (core, manifolds, tank, drain stub) and leaves the air handling to the `procedural-geometry` and `lighting` skills. A dome with no return path is a conservatory, not a life-support system.
 
 ## Hydroponics
 
@@ -105,12 +105,12 @@ The catwalk sits at about half the crown height (`clamp(0.5 H, 3.3, 5.2)`), insi
 ## What the kit simplifies
 
 - **No pressure analysis.** The ribs and ring are proportioned to look right, not to hold a calculated differential. Do not use the geometry as an engineering model.
-- **No HVAC ducts, fans, condensers or airlocks beyond the vestibule.** Add them with `pipes` and your own geometry.
+- **No HVAC ducts, fans, condensers or airlocks beyond the vestibule.** Add them with your own geometry.
 - **No real crop simulation.** Plants are fixed templates at a spacing; they do not grow, bolt, flower or die. `crop: 'none'` is the clean state.
 - **No real lights.** The diffusers are emissive; lighting the scene is the caller's job.
 - **No water simulation.** The manifold, emitters and tank are geometry; the feed points are connection points, not a flow model.
 - **No radiation shielding, no regolith, no exterior site.** The dome is a building, not a landscape.
-- **Pipe distribution is delegated.** The core has a ring main and risers, but the mains and branches to the rows come from the `pipes` kit. This is deliberate: one pipe system, one set of rules, no duplicated geometry.
+- **Pipe distribution is delegated.** The core has a ring main and risers, but the mains and branches to the rows are the project's own. This is deliberate: one pipe system, one set of rules, no duplicated geometry.
 
 ## Sources
 

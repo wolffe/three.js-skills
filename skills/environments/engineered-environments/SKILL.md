@@ -5,7 +5,7 @@ description: Lay out believable large engineered environments in Three.js, as sy
 
 # Engineered Environments
 
-Target: Three.js 0.187.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); no WebGL fallback, no GLSL.
+Target: Three.js 0.188.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); no WebGL fallback, no GLSL.
 
 Create a coherent engineered place, not a collection of disconnected props.
 
@@ -93,7 +93,7 @@ A large place is thousands of repeated meshes, most of them far away or hidden. 
 repeats (`InstancedMesh`), share geometries between copies, and put static blocks in a
 `THREE.BundleGroup` (set `needsUpdate = true` after changing it). When the scene is vertex-bound
 (towers of windows, bridges of members, a city tile repeated to the horizon), switch the renderer
-to the r187 GPU-driven pipeline. It is one line, and everything it cannot draw falls back to the
+to the GPU-driven pipeline (since r187). It is one line, and everything it cannot draw falls back to the
 standard path in the same frame:
 
 ```js

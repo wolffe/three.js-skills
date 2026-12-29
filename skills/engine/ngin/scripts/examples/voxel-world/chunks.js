@@ -149,6 +149,11 @@ export const createChunkWorld = (engine, physics, opts) => {
     }
     if (rebuilt && hadBody) addCollider(chunk);
     if (onChunkLoad && chunk.features.length && !rebuilt) onChunkLoad(chunk);
+    // Edited while its mesh was being built: the result is already old, so build it again.
+    if (chunk.again) {
+      chunk.again = false;
+      requestRemesh(chunk.cx, chunk.cz);
+    }
     notify();
   };
 
@@ -175,6 +180,7 @@ export const createChunkWorld = (engine, physics, opts) => {
   };
   const requestRemesh = (cx, cz) => {
     const chunk = chunks.get(key(cx, cz));
+    if (chunk?.state === 'meshing') chunk.again = true;
     if (!chunk || chunk.state !== 'ready') return;
     chunk.state = 'remesh';
     queue.unshift(chunk);
@@ -252,7 +258,7 @@ export const createChunkWorld = (engine, physics, opts) => {
     }
     const drop = (viewRadius + 1.5) ** 2;
     for (const chunk of chunks.values()) if (dist2(chunk) > drop) unload(chunk);
-    for (let i = queue.length - 1; i >= 0; i--) if (queue[i].state !== 'queued') queue.splice(i, 1);
+    for (let i = queue.length - 1; i >= 0; i--) if (queue[i].state !== 'queued' && queue[i].state !== 'remesh') queue.splice(i, 1);
     queue.sort((a, b) => dist2(a) - dist2(b));
     pump();
   };

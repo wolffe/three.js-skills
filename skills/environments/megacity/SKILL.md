@@ -5,7 +5,7 @@ description: Create dense futuristic residential and commercial architecture ins
 
 # Megacity Urban Architecture Style
 
-Target: Three.js 0.187.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); no WebGL fallback, no GLSL.
+Target: Three.js 0.188.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); no WebGL fallback, no GLSL.
 
 ## Purpose
 
@@ -333,7 +333,7 @@ Keep physical fixtures, emissive materials and actual illumination conceptually 
 
 Use TSL emissive nodes (`emissiveNode`) for emissive surfaces.
 
-Hundreds of real point and spot lights (street rows, entrances, under-bridge, signs that light the pavement) run through r187 `ClusteredLighting`: the `lighting` skill has the setup and the per-light cutoffs; `indirect-lighting` has probe grids for street canyons and podium undersides.
+Hundreds of real point and spot lights (street rows, entrances, under-bridge, signs that light the pavement) run through `ClusteredLighting`: the `lighting` skill has the setup and the per-light cutoffs; `indirect-lighting` has probe grids for street canyons and podium undersides.
 
 ## Signage
 

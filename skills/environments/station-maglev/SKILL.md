@@ -7,7 +7,7 @@ description: Create realistic futuristic train stations, platforms, railway infr
 
 Create believable, high-quality transportation infrastructure for a futuristic setting (city, district, station, ship) using procedural Three.js geometry.
 
-Target: Three.js 0.187.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); no WebGL fallback, no GLSL.
+Target: Three.js 0.188.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); no WebGL fallback, no GLSL.
 
 Use Three.js BufferGeometry, Groups and ES6 JavaScript modules. Do not use GLB, GLTF, FBX, OBJ or pre-made meshes unless explicitly requested.
 
@@ -320,7 +320,7 @@ A fixture should have:
 
 Use an emissive node (`emissiveNode` on a node material) for the visible light source, and real lights, light probes or baked lighting for illumination.
 
-Concourses and platforms carry hundreds of fixtures: give the ones whose light is seen a real point or spot light with a short cutoff and run them through r187 `ClusteredLighting` (the `lighting` skill); bounce light under canopies and in halls comes from a `LightProbeGrid` (`indirect-lighting`).
+Concourses and platforms carry hundreds of fixtures: give the ones whose light is seen a real point or spot light with a short cutoff and run them through `ClusteredLighting` (the `lighting` skill); bounce light under canopies and in halls comes from a `LightProbeGrid` (`indirect-lighting`).
 
 Do not make every surface emissive.
 

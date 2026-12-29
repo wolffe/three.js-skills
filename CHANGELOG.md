@@ -132,3 +132,17 @@ All notable changes to this catalog are recorded here. The format follows
   (sky and weather, ground cover, water, terrain shading, physics).
 - Merged root `README.md` with one table per category.
 - Social preview image in `_assets/`.
+
+## 2026-12-26
+
+- Removed the `pipes` skill at the owner's word; its kernel `procedural-models.js` now ships inside `greenhouse/scripts` and the pipework guidance points at `procedural-geometry`
+- Skills target three r188 (27 Dec 2026); `references/three-r188-notes.md` in the ngin skill lists the API changes met on the way and a shadow-pass regression with its workaround; the lighting skill has an r188 section
+
+## 2026-12-29
+
+- Every import and addon option in the skills checked against the three 0.188.0 package
+- `water`: screen-space reflections rewritten for r188, where the materials shade them
+- `indirect-lighting`: light map and live preview code rewritten for r188
+- `ngin`: mined blocks in the voxel world no longer stay visible or come back
+- `greenhouse`: pipework example no longer uses the removed `pipes` skill
+- Warm-up notes updated: r188 fixed the two `compileAsync` traps

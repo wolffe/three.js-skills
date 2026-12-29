@@ -5,7 +5,7 @@ description: Use when a Three.js WebGPU scene needs a large open sea or coast th
 
 # Ocean water
 
-Target: Three.js 0.187.0, `three/webgpu` and TSL node materials from `three/tsl`; WebGPU only, no WebGL
+Target: Three.js 0.188.0, `three/webgpu` and TSL node materials from `three/tsl`; WebGPU only, no WebGL
 fallback, no GLSL strings.
 
 This is the implementation kit for open water. The principles (reflection vs transmission, depth absorption,
@@ -266,18 +266,18 @@ where the shore train breaks (depth ~1.4 m). Keep them off the sea mirror's laye
   only converts rows to half floats; the inline bake (`rowsPerFrame: 12`, ~1.5 ms of `heightAt` per frame
   with a moderate height function) is the fallback.
 - Use `isActive` so inland nothing runs: hidden sheet, no mirror, no bake.
-- Warm-up on r187: `compileAsync` skips reflector and shadow passes during precompilation, so one real
+- Warm-up: `compileAsync` skips reflector and shadow passes during precompilation, so one real
   `renderMirror` with the sheet forced visible, behind the loader, is still the only way to compile the
   reflection's materials. Everything else the sea draws with comes out of one plain
   `renderer.compileAsync(scene, camera)` with no render target set: builds and pipelines are keyed by the
   target's attachment state, and the renderer's framebuffer target matches the HalfFloat mirror targets once
   those carry `texture.colorSpace = THREE.LinearSRGBColorSpace` (the kit sets it on both mirrors; the colour
-  space is part of the pipeline key). Serialise `compileAsync` calls and never compile with a render target
-  set; the snow-weather skill's Warm-up note has the two traps and the measurements.
+  space is part of the pipeline key). On r187 serialise `compileAsync` calls and never
+  compile with a render target set; r188 fixed both (see the snow-weather Warm-up note).
 - `resolutionScale` 0.5 is the sweet spot; the normal distortion hides the softness. Keep `bounces: false`
   (the kit sets it).
 - `PlanarReflection` at 512 px for a one-layer capture (a vehicle into puddles) is cheap; run it only when
   its strength is above ~0.01 and ease the strength rather than toggling, so a stale target is never read.
 - The code has been exercised headless (construction, CPU wave heights, seabed bake, mirror maths) against
-  r186, and its imports were re-checked against r187; the TSL fragment graph is a faithful port of a
+  r186, and its imports were re-checked against r188; the TSL fragment graph is a faithful port of a
   shipped shader but compile it once in the target project before relying on it.

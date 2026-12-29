@@ -5,7 +5,7 @@ description: Create realistic procedural water and wet surfaces with Three.js TS
 
 # Water
 
-Target: Three.js 0.187.0, `three/webgpu` and TSL node materials from `three/tsl`; WebGPU only, no WebGL fallback, no GLSL strings.
+Target: Three.js 0.188.0, `three/webgpu` and TSL node materials from `three/tsl`; WebGPU only, no WebGL fallback, no GLSL strings.
 
 ## Water response
 
@@ -80,44 +80,55 @@ Three ways, cheapest first. Pick by what has to appear in the water.
 | the quay, the boats, the bridge above: what is on screen, seen from a low camera | screen-space reflections (below) |
 | a horizon view, the sky dome and a distant coast, exact reflections of hidden geometry | the planar mirror in `ocean-water` (one extra scene render per frame) |
 
-Screen-space reflections on r187 are a post pass fed by a multi-target scene pass. Water is a
+Since r188 screen-space reflections are light for the materials, not a layer added on top. A
+pre-pass gives depth, normals and roughness, `ssr` traces last frame's image, and the beauty pass
+receives the result through its context, so the water shades it with its own Fresnel. Water is a
 dielectric, so `reflectNonMetals: true` is required; without it the pass skips every non-metal
 surface and the water stays matte. Ripples reach the reflection only through the normal
 attachment, so the water material must write its perturbed normal into `normalNode`.
 
 ```js
 import * as THREE from 'three/webgpu';
-import { pass, mrt, output, normalView, metalness, roughness, packNormalToRGB, unpackRGBToNormal, sample, vec2 } from 'three/tsl';
+import { pass, mrt, normalView, metalness, roughness, velocity, velocityViewZ, screenUV, sample, vec2, vec3, packNormalToOctahedral, unpackOctahedralToNormal, builtinIndirectSpecularContext } from 'three/tsl';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 
 const pipeline = new THREE.RenderPipeline(renderer);
-const scenePass = pass(scene, camera);
-scenePass.setMRT(mrt({ output, normal: packNormalToRGB(normalView), metalrough: vec2(metalness, roughness) }));
-scenePass.getTexture('normal').type = THREE.UnsignedByteType;      // bandwidth; optional
-const color = scenePass.getTextureNode('output'), depth = scenePass.getTextureNode('depth');
-const normalTex = scenePass.getTextureNode('normal'), mr = scenePass.getTextureNode('metalrough');
-const normal = sample((uv) => unpackRGBToNormal(normalTex.sample(uv).rgb));
+const prePass = pass(scene, camera);
+prePass.transparent = false;
+prePass.setMRT(mrt({ output: packNormalToOctahedral(normalView), metalrough: vec2(metalness, roughness), velocity: vec3(velocity, velocityViewZ) }));
+const normalTexture = prePass.getTexture('output');
+normalTexture.format = THREE.RGFormat;
+normalTexture.minFilter = normalTexture.magFilter = THREE.NearestFilter; // packed normals cannot be filtered
+prePass.getTexture('velocity').format = THREE.RGBAFormat;
+const packed = prePass.getTextureNode(), depth = prePass.getTextureNode('depth'), mr = prePass.getTextureNode('metalrough');
+const normal = sample((uv) => unpackOctahedralToNormal(packed.sample(uv).rg));
 
-const reflections = ssr(color, depth, normal, { metalnessNode: mr.r, roughnessNode: mr.g, reflectNonMetals: true });
+const beautyPass = pass(scene, camera);
+const reflections = ssr(reprojectedBeauty(beautyPass, prePass), depth, normal, { camera, metalnessNode: mr.r, reflectNonMetals: true });
 reflections.maxDistance.value = 1;    // view units a ray may travel; raise for a wide river
 reflections.thickness.value = 0.1;    // depth tolerance of a hit
 reflections.quality.value = 0.5;      // ray-march steps, 0..1; 0.5 is enough for most scenes
-pipeline.outputNode = color.add(reflections.rgb);
+beautyPass.contextNode = builtinIndirectSpecularContext(reflections.getBlurredTextureNode(roughness).sample(screenUV));
+pipeline.outputNode = beautyPass;
 // each frame: pipeline.render() instead of renderer.render(scene, camera)
 ```
 
-- **Roughness is the blur.** The pass blurs by the roughness attachment (`blurQuality` 1 to 3).
+- **Opaque water only.** Materials with `transparent: true` ignore the context: this is for an opaque
+  sheet, and the pre-pass leaves transparent ones out.
+- **Roughness is the blur.** Each material reads the reflection blurred by its own roughness
+  (`blurQuality` 1 to 3).
   Still water at 0.05 to 0.15 reads as a mirror; wind-ruffled water at 0.3 and above becomes a
   smear, and the mirror in `ocean-water` is cheaper per visible pixel there.
 - **Rough water, better.** `stochastic: true` traces GGX rays instead of one mirror ray and needs
-  a denoiser: add `velocity` to the MRT and chain `temporalReproject(..., { mode: 'specular',
+  a denoiser: chain `temporalReproject(..., { mode: 'specular',
   accumulate: false })` then `recurrentDenoise(..., { mode: 'specular', accumulate: true })` from
-  `three/addons/tsl/display/`, feeding the denoised result back with `setHistory`. This is the
-  r187 denoise example; it costs several passes and is for a hero shot, not a default.
+  `three/addons/tsl/display/`, feeding the denoised result back with `setHistoryTexture`. This is
+  the `webgpu_postprocessing_ssr_stochastic` example (r188); it costs several passes and is for a hero shot, not a default.
 - **Limits.** Nothing off screen reflects: the sky beyond the frame, the camera's own side of a
-  bridge, the coast behind the viewer. The edge fade (`screenEdgeFade`, 0.2) hides the cut and
-  `scene.environment` fills the rest. The `environmentNode` option wants an equirectangular HDR
-  with CPU-side pixels, not the PMREM, so it is of no use with `photo-sky`.
+  bridge, the coast behind the viewer. Where a ray finds nothing the material's own
+  environment fills in, so set `scene.environment`. `screenEdgeFade` (0.2) works only with
+  `stochastic: true`.
 - **Material.** Use a `MeshStandardNodeMaterial` or `MeshPhysicalNodeMaterial` for SSR water so
   `metalness` and `roughness` reach the attachment; an unlit sheet gives the pass nothing to work
-  with. Not run in this catalog; the values are the r187 example's defaults.
+  with. The code above was run on r188 with a plain box over a flat sheet; tune the values per scene.

@@ -14,14 +14,14 @@
  *   scene.add(createGreenhouse({ diameter: 24, bays: 8, innerBays: 5 }));
  *   scene.add(createModel('grow-row', { length: 6, tiers: 4, crop: 'lettuce' }));
  *
- * Written against the kernel of the procedural-models library shipped with the
- * `pipes` skill (procedural-models.js: Geo, P2, prism, lathe, tube, box, rbox,
+ * Written against the procedural-models kernel shipped beside it
+ * (procedural-models.js: Geo, P2, prism, lathe, tube, box, rbox,
  * beam, boltsAt, grating, MAT, the matrix helpers). Copy both files into the
  * project together, or copy the whole geometry folder. The distribution pipework
- * is not modelled here: use the `pipes` skill's pipe-rack model for mains and
+ * is not modelled here: build mains and branches with the project's own pipework and
  * branches; the rows expose their feed points (layoutRows(...).feed) to meet it.
  *
- * Written against three 0.187.0, WebGPU and TSL.
+ * Written against three 0.188.0, WebGPU and TSL.
  */
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
@@ -676,7 +676,7 @@ const layoutDefaults = {
  * Place grow rows in a dome. Returns one entry per row:
  *   { spec, matrix, feed, ring, bay, angle }
  * `feed` is the world-space point at the bottom of the row's drip manifold,
- * ready to be joined to a branch from the pipes kit. Rows are tangential to
+ * ready to be joined to a branch of the project's pipework. Rows are tangential to
  * their ring; `matrix` is a world transform for createModel or createField.
  */
 export function layoutRows(spec = {}) {

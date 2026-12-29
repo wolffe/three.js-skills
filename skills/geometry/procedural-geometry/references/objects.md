@@ -243,7 +243,7 @@ Pipes should connect believable endpoints.
 
 Avoid pipes that mysteriously terminate in mid-air.
 
-See the `pipes` skill for sizes, supports and service colours.
+Sizes: 50 to 600 mm bores, supports every 3 m, one colour per service (water, drain, air, power, gas).
 
 ---
 

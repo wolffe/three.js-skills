@@ -19,8 +19,7 @@ threejs-director                 routes any request to the skills below
 │   ├── material-composition
 │   └── interior-mapping         ships scripts/windowMaterial.tsl.js
 ├── procedural-geometry          parent for every built thing; references/ holds the vocabulary and object catalogue
-│   ├── pipes                    ships scripts/pipe-rack.js, procedural-models.js
-│   ├── greenhouse               ships scripts/greenhouse.js, references/; reuses pipes' kernel
+│   ├── greenhouse               ships scripts/greenhouse.js, references/
 │   └── signage
 ├── engineered-environments      parent for every large place
 │   ├── station-maglev
@@ -89,10 +88,9 @@ How big, and does it reflect the scene?
 What is being built?
 ├── a station, platform, guideway, rail                  → station-maglev
 ├── a city block, towers, podiums, districts             → megacity
-├── pipes, ducts, conduits, cable trays                  → pipes
-├── a pressurised greenhouse, biodome, hydroponic farm   → greenhouse, then pipes for the mains
+├── a pressurised greenhouse, biodome, hydroponic farm   → greenhouse
 ├── signs, markings, labels, decals                      → signage
-└── anything else built (train, bridge, house, stairs)   → procedural-geometry
+└── anything else built (train, bridge, stairs, pipes)   → procedural-geometry
 Is it part of a larger working place?
 └── yes → engineered-environments first, for the hierarchy and the ground
 ```
@@ -148,8 +146,7 @@ Pairs that are always loaded together:
 | any material child | `tsl-materials` |
 | `ocean-water` | `water` |
 | `station-maglev` or `megacity` | `procedural-geometry`, `engineered-environments` |
-| `pipes` | `metal`, `paint` |
-| `greenhouse` | `pipes` for the feed mains, `glass` for the envelope, `lighting` for the lamps |
+| `greenhouse` | `procedural-geometry` for the feed mains, `glass` for the envelope, `lighting` for the lamps |
 | `interior-mapping` on a near facade | `glass` |
 | `snow-weather` | `photo-sky` |
 | `indirect-lighting` | `lighting` |

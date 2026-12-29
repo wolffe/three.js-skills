@@ -1,11 +1,11 @@
 ---
 name: lighting
-description: "Light a Three.js WebGPU scene: sun and sky fill, fixtures versus emission, point and spot light budgets, and r187 ClusteredLighting for streets, halls, stations and interiors with hundreds or thousands of point and spot lights. Use when a scene has more than a handful of lights, when fixtures must read as lit, or when deciding what is a real light and what is only an emissive surface."
+description: "Light a Three.js WebGPU scene: sun and sky fill, fixtures versus emission, point and spot light budgets, and ClusteredLighting for streets, halls, stations and interiors with hundreds or thousands of point and spot lights. Use when a scene has more than a handful of lights, when fixtures must read as lit, or when deciding what is a real light and what is only an emissive surface."
 ---
 
 # Lighting
 
-Target: Three.js 0.187.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); WebGPU only, no WebGL fallback, no GLSL strings.
+Target: Three.js 0.188.0, WebGPU renderer (`three/webgpu`) and TSL node materials (`three/tsl`); WebGPU only, no WebGL fallback, no GLSL strings.
 
 This is the general light skill: what lights a scene, what only looks lit, and how many lights
 the renderer can carry. Bounce light and probe grids are `indirect-lighting`; the sky, the sun's
@@ -66,7 +66,7 @@ signs that light the pavement, headlamps, the row of street lamps nearest the ca
   `light.intensity = base * (0.55 + 0.45 * Math.sin(t * 2.5 + phase * 2) ** 2)` is the
   example's; keep the phase per light so a street does not pulse in unison.
 
-## Clustered lighting (r187)
+## Clustered lighting (since r187)
 
 The default lighting system evaluates every light in every fragment, which caps a scene at a
 few dozen point and spot lights. `ClusteredLighting` is Forward+ clustered shading: a compute
@@ -130,3 +130,7 @@ From lighting design, not measured in this catalog; use them to lay out fixtures
   them. If the pavement must be lit, there is a real light or a baked pool.
 - **Tone mapping last.** Pick the tone mapping before tuning intensities; changing it afterwards
   retunes every light.
+
+## r188 lighting changes
+
+Three changes in r188 alter a lit scene without any code change. Ambient occlusion in standard and physical materials is multi-bounce and noticeably weaker: raise SSAONode `intensity` or GTAONode `scale`, never `aoMapIntensity` above 1. `AmbientLight` and `HemisphereLight` now add specular to standard and physical materials, so a hemisphere fill under an environment map may need lowering. Environment irradiance moved into `irradiance` (`iblIrradiance` is gone), so rough env-lit surfaces shift slightly.

@@ -1,4 +1,4 @@
-# Three.js r186 assessment
+# Three.js r186 and r187 assessment
 
 Reviewed 2026-09-09. Upgrade: 0.185.0 to 0.186.0.
 
